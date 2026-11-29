@@ -1,8 +1,5 @@
-
 import { pool } from "../config/database.js";
 import { AppError } from "../utils/AppError.js";
-
-
 
 const TIPOS_CONTA = [
   "corrente",
@@ -15,8 +12,6 @@ const TIPOS_MOVIMENTACAO = [
   "entrada",
   "saida",
 ];
-
-
 
 function validarId(valor, campo = "ID") {
   const id = Number(valor);
@@ -138,7 +133,6 @@ function validarTipoMovimentacao(tipo) {
   return tipo;
 }
 
-
 async function obterEmpresaUsuario(
   usuarioId,
   empresaIdSelecionada,
@@ -182,9 +176,6 @@ async function obterEmpresaUsuario(
   };
 }
 
-
-
-
 async function obterContaBancaria(
   empresaId,
   contaId,
@@ -216,7 +207,6 @@ async function obterContaBancaria(
 
   return contas[0];
 }
-
 
 async function obterMovimentacaoBancaria(
   empresaId,
@@ -266,8 +256,6 @@ async function obterMovimentacaoBancaria(
   return movimentacoes[0];
 }
 
-
-
 async function validarMovimentacaoFinanceira(
   empresaId,
   movimentacaoFinanceiraId,
@@ -315,7 +303,6 @@ async function validarMovimentacaoFinanceira(
   return id;
 }
 
-
 async function calcularSaldoConta(
   empresaId,
   contaId,
@@ -351,8 +338,6 @@ async function calcularSaldoConta(
 
   return Number(saldo.toFixed(2));
 }
-
-
 
 export async function listarContasBancarias(
   usuarioId,
@@ -418,12 +403,13 @@ export async function listarContasBancarias(
 
 export async function buscarContaBancariaPorId(
   usuarioId,
-  contaId
+  contaId,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada
+  );
 
   const conta = await obterContaBancaria(
     empresaId,
@@ -442,15 +428,15 @@ export async function buscarContaBancariaPorId(
   };
 }
 
-
 export async function criarContaBancaria(
   usuarioId,
-  dados
+  dados,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada ?? dados?.empresa_id ?? dados?.empresaId
+  );
 
   const nomeBanco = validarTexto(
     dados?.nome_banco,
@@ -483,22 +469,22 @@ export async function criarContaBancaria(
   );
 
   return buscarContaBancariaPorId(
-  usuarioId,
-  anterior.id,
-  empresaIdSelecionada
-);
+    usuarioId,
+    resultado.insertId,
+    empresaId
+  );
 }
-
 
 export async function atualizarContaBancaria(
   usuarioId,
   contaId,
-  dados
+  dados,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada ?? dados?.empresa_id ?? dados?.empresaId
+  );
 
   const anterior = await obterContaBancaria(
     empresaId,
@@ -537,21 +523,21 @@ export async function atualizarContaBancaria(
   );
 
   return buscarContaBancariaPorId(
-  usuarioId,
-  anterior.id,
-  empresaIdSelecionada
-);
+    usuarioId,
+    anterior.id,
+    empresaId
+  );
 }
-
 
 export async function excluirContaBancaria(
   usuarioId,
-  contaId
+  contaId,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada
+  );
 
   const conta = await obterContaBancaria(
     empresaId,
@@ -604,15 +590,15 @@ export async function excluirContaBancaria(
   };
 }
 
-
 export async function listarMovimentacoesBancarias(
   usuarioId,
-  filtros = {}
+  filtros = {},
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada ?? filtros?.empresa_id ?? filtros?.empresaId
+  );
 
   const condicoes = ["mb.empresa_id = ?"];
   const parametros = [empresaId];
@@ -686,15 +672,15 @@ export async function listarMovimentacoesBancarias(
   }));
 }
 
-
 export async function buscarMovimentacaoBancariaPorId(
   usuarioId,
-  movimentacaoId
+  movimentacaoId,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada
+  );
 
   const movimentacao = await obterMovimentacaoBancaria(
     empresaId,
@@ -707,15 +693,15 @@ export async function buscarMovimentacaoBancariaPorId(
   };
 }
 
-
 export async function criarMovimentacaoBancaria(
   usuarioId,
-  dados
+  dados,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada ?? dados?.empresa_id ?? dados?.empresaId
+  );
 
   const contaId = validarId(
     dados?.conta_bancaria_id,
@@ -810,22 +796,22 @@ export async function criarMovimentacaoBancaria(
   );
 
   return buscarMovimentacaoBancariaPorId(
-  usuarioId,
-  resultado.insertId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    resultado.insertId,
+    empresaId
+  );
 }
-
 
 export async function atualizarMovimentacaoBancaria(
   usuarioId,
   movimentacaoId,
-  dados
+  dados,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada ?? dados?.empresa_id ?? dados?.empresaId
+  );
 
   const anterior = await obterMovimentacaoBancaria(
     empresaId,
@@ -939,21 +925,21 @@ export async function atualizarMovimentacaoBancaria(
   );
 
   return buscarMovimentacaoBancariaPorId(
-  usuarioId,
-  anterior.id,
-  empresaIdSelecionada
-);
+    usuarioId,
+    anterior.id,
+    empresaId
+  );
 }
-
 
 export async function excluirMovimentacaoBancaria(
   usuarioId,
-  movimentacaoId
+  movimentacaoId,
+  empresaIdSelecionada
 ) {
   const { empresaId } = await obterEmpresaUsuario(
-  usuarioId,
-  empresaIdSelecionada
-);
+    usuarioId,
+    empresaIdSelecionada
+  );
 
   const movimentacao = await obterMovimentacaoBancaria(
     empresaId,
@@ -973,12 +959,14 @@ export async function excluirMovimentacaoBancaria(
   };
 }
 
-
-export async function buscarSaldosBancarios(usuarioId) {
-  const contas = await listarContasBancarias(
+export async function buscarSaldosBancarios(
   usuarioId,
   empresaIdSelecionada
-);
+) {
+  const contas = await listarContasBancarias(
+    usuarioId,
+    empresaIdSelecionada
+  );
 
   const saldoTotal = contas.reduce(
     (total, conta) => total + conta.saldo_atual,
@@ -994,6 +982,7 @@ export async function buscarSaldosBancarios(usuarioId) {
   return {
     quantidade_contas: contas.length,
     saldo_total: Number(saldoTotal.toFixed(2)),
+    total_entradas: Number(totalEntradas.toFixed(2)),
     contas,
   };
 }
