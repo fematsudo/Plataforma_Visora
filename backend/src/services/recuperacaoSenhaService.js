@@ -1,4 +1,3 @@
-
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 
@@ -7,15 +6,8 @@ import { AppError } from "../utils/AppError.js";
 import { enviarEmailRecuperacaoSenha } from "./emailService.js";
 import { gerarSenha } from "../utils/credenciais.js";
 
-
-
-const TEMPO_EXPIRACAO_MINUTOS = 15;
-const INTERVALO_SOLICITACAO_MINUTOS = 2;
-
 const MENSAGEM_SOLICITACAO =
   "Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.";
-
-
 
 function gerarToken() {
   return crypto.randomBytes(32).toString("hex");
@@ -29,10 +21,9 @@ function gerarHashToken(token) {
 }
 
 function obterURLFrontend() {
-  const endereco =
-    process.env.FRONTEND_URL || "http://localhost:3000";
-
-  const url = new URL(endereco);
+  const bruto = process.env.FRONTEND_URL || "http://localhost:3000";
+  const primeiraUrl = String(bruto).split(",")[0].trim();
+  const url = new URL(primeiraUrl);
 
   if (
     url.protocol !== "https:" &&
@@ -45,7 +36,6 @@ function obterURLFrontend() {
 
   return url;
 }
-
 
 export async function solicitarRecuperacaoSenha(email) {
   if (typeof email !== "string" || !email.trim()) {
@@ -79,7 +69,6 @@ export async function solicitarRecuperacaoSenha(email) {
     [emailNormalizado]
   );
 
-
   if (!usuarios.length) {
     return {
       sucesso: true,
@@ -89,14 +78,12 @@ export async function solicitarRecuperacaoSenha(email) {
 
   const usuario = usuarios[0];
 
-
   if (usuario.status_conta !== "ativo") {
     return {
       sucesso: true,
       mensagem: MENSAGEM_SOLICITACAO,
     };
   }
-
 
   const [solicitacoesRecentes] = await pool.execute(
     `SELECT id
@@ -147,7 +134,6 @@ export async function solicitarRecuperacaoSenha(email) {
 
   url.searchParams.set("token", token);
 
-
   try {
     await enviarEmailRecuperacaoSenha({
       para: usuario.email,
@@ -180,10 +166,7 @@ export async function solicitarRecuperacaoSenha(email) {
   };
 }
 
-
 export async function redefinirSenha({ token }) {
-
-
   if (
     typeof token !== "string" ||
     !/^[a-f0-9]{64}$/i.test(token)
@@ -241,7 +224,6 @@ export async function redefinirSenha({ token }) {
       );
     }
 
-
     const [usuarios] = await conexao.execute(
       `SELECT
           u.id,
@@ -265,24 +247,14 @@ export async function redefinirSenha({ token }) {
     }
 
     const empresaId = usuarios[0].empresa_id;
-
     const novaSenha = gerarSenha(10, empresaId);
-
-
-    const senhaCriptografada = await bcrypt.hash(
-      novaSenha,
-      12
-    );
-
+    const senhaCriptografada = await bcrypt.hash(novaSenha, 12);
 
     await conexao.execute(
       `UPDATE usuarios
        SET senha = ?
        WHERE id = ?`,
-      [
-        senhaCriptografada,
-        registro.usuario_id,
-      ]
+      [senhaCriptografada, registro.usuario_id]
     );
 
     await conexao.execute(
@@ -294,25 +266,18 @@ export async function redefinirSenha({ token }) {
       [registro.usuario_id]
     );
 
-
-
     await conexao.commit();
 
     return {
       sucesso: true,
-
       mensagem:
         "Nova senha gerada com sucesso! Salve suas credenciais antes de continuar.",
-
       nomeUsuario: usuarios[0].nome_usuario,
-
       novaSenha,
     };
-
   } catch (erro) {
     await conexao.rollback().catch(() => {});
     throw erro;
-
   } finally {
     conexao.release();
   }
