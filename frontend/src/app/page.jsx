@@ -172,7 +172,7 @@ export default function AreaPublicaPaginaInicial() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#588157] opacity-75" />
                 <span className="relative h-2 w-2 rounded-full bg-[#588157]" />
               </span>
-              Inteligência para decisões estratégicas
+              Inteligência para decisões estratégicas oi
             </motion.p>
 
             <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 }} className="text-3xl font-bold leading-[1.08] tracking-tight min-[380px]:text-4xl sm:text-5xl xl:text-6xl 2xl:text-7xl">Transforme dados 
