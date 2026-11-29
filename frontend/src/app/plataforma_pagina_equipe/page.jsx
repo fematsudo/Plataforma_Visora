@@ -394,8 +394,6 @@ export default function PaginaEquipe() {
     perfil === "proprietario";
 
   
-  SIDEBAR
-  
 
   useEffect(() => {
     function sincronizarSidebar() {
@@ -439,8 +437,7 @@ export default function PaginaEquipe() {
     });
   }
 
-  
-  MENSAGENS
+
   
 
   const mostrarMensagem = useCallback(
