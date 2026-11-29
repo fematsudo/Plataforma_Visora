@@ -49,7 +49,7 @@ function escaparHTML(valor = "") {
       case ">":
         return ">";
       case '"':
-        return """;
+        return "&" + "quot;";
       case "'":
         return "'";
       default:
