@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { buscarPerfilAdmin } from "@/lib/api";
 import {
-  ArrowLeft, ArrowRight, Building2, Users, CreditCard, ReceiptText,
+  ArrowRight, Building2, Users, CreditCard, ReceiptText,
   ScrollText, RefreshCw, Search, Pencil, Power, Trash2, X,
   Sun, Moon, ShieldCheck, CheckCircle2, AlertCircle,
-  Save, CalendarDays, ChevronRight, LockKeyhole, SlidersHorizontal,
-  UserRound, FileClock, Ban, Info, LayoutDashboard, Settings2, LogOut, ChevronDown,
+  Save, ChevronRight, UserRound, Ban, LayoutDashboard, Settings2, LogOut, ChevronDown,
+  Mail,
 } from "lucide-react";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api").replace(/\/+$/, "");
@@ -29,7 +29,7 @@ async function api(path, options = {}) {
     e.status = res.status;
     throw e;
   }
-  return dados?.resultado;
+  return dados?.resultado ?? dados;
 }
 
 const camposUsuario = [
@@ -100,33 +100,64 @@ function Status({ valor }) {
       : negativo
         ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300"
         : "border-[#DAD7CD] bg-[#F1F4EF] text-[#667A69] dark:border-[#34483A] dark:bg-[#273B31] dark:text-[#B4C5B5]";
-  return <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${cores}`}>
-    <span className={`h-1.5 w-1.5 rounded-full ${positivo ? "bg-emerald-500" : alerta ? "bg-amber-500" : negativo ? "bg-rose-500" : "bg-[#91A093]"}`} />
-    {s.replaceAll("_", " ") || "—"}
-  </span>;
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold capitalize ${cores}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${positivo ? "bg-emerald-500" : alerta ? "bg-amber-500" : negativo ? "bg-rose-500" : "bg-[#91A093]"}`} />
+      {s.replaceAll("_", " ") || "—"}
+    </span>
+  );
 }
+
 function Acao({ title, onClick, variant = "normal", children, disabled }) {
   const estilos = {
     normal: "border-[#DAD7CD] bg-[#F1F5EF] text-[#3A5A40] hover:border-[#A3B18A] hover:bg-[#E0EBDD] dark:border-[#34483A] dark:bg-[#273B31] dark:text-[#B9D2B8] dark:hover:bg-[#344E41]",
     aviso: "border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300 dark:hover:bg-amber-900/35",
     perigo: "border-rose-200 bg-rose-50 text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/25 dark:text-rose-300 dark:hover:bg-rose-900/40",
   };
-  return <button type="button" title={title} aria-label={title} onClick={onClick} disabled={disabled}
-    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#588157]/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${estilos[variant]}`}>
-    {children}
-  </button>;
-}
-function Modal({ children, onClose, maxWidth = "max-w-xl", disabled = false }) {
-  return <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A160E]/70 p-0 backdrop-blur-[5px] sm:items-center sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget && !disabled) onClose(); }}>
-    <section role="dialog" aria-modal="true" className={`max-h-[92vh] w-full ${maxWidth} overflow-y-auto rounded-t-[24px] border border-[#DAD7CD] bg-white shadow-2xl shadow-black/20 dark:border-[#34483A] dark:bg-[#1C2920] dark:shadow-black/50 sm:rounded-[24px]`}>
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#588157]/20 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0 ${estilos[variant]}`}
+    >
       {children}
-    </section>
-  </div>;
+    </button>
+  );
+}
+
+function Modal({ children, onClose, maxWidth = "max-w-xl", disabled = false }) {
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A160E]/70 p-0 backdrop-blur-[5px] sm:items-center sm:p-5"
+      onMouseDown={(e) => { if (e.target === e.currentTarget && !disabled) onClose(); }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        className={`max-h-[92vh] w-full ${maxWidth} overflow-y-auto rounded-t-[24px] border border-[#DAD7CD] bg-white shadow-2xl shadow-black/20 dark:border-[#34483A] dark:bg-[#1C2920] dark:shadow-black/50 sm:rounded-[24px]`}
+      >
+        {children}
+      </section>
+    </div>
+  );
 }
 
 function BotaoIcone({ children, title, onClick, disabled = false, className = "" }) {
-  return <button type="button" title={title} aria-label={title} onClick={onClick} disabled={disabled}
-    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DAD7CD] bg-white text-[#3A5A40] transition hover:border-[#588157] hover:bg-[#edf3eb] disabled:opacity-50 dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#C9DACB] dark:hover:border-[#7E9971] dark:hover:bg-[#273B31] ${className}`}>{children}</button>;
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-label={title}
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DAD7CD] bg-white text-[#3A5A40] transition hover:border-[#588157] hover:bg-[#edf3eb] disabled:opacity-50 dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#C9DACB] dark:hover:border-[#7E9971] dark:hover:bg-[#273B31] ${className}`}
+    >
+      {children}
+    </button>
+  );
 }
 
 export default function AdminGerenciamento() {
@@ -143,6 +174,7 @@ export default function AdminGerenciamento() {
   const [mudancaStatus, setMudancaStatus] = useState(null);
   const [confirmacao, setConfirmacao] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [enviandoEmailId, setEnviandoEmailId] = useState(null);
   const [escuro, setEscuro] = useState(false);
   const [temaPronto, setTemaPronto] = useState(false);
   const [autorizado, setAutorizado] = useState(false);
@@ -211,19 +243,20 @@ export default function AdminGerenciamento() {
   }, [aba, router, autorizado]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     if (!termo) return dados;
     return dados.filter((item) => Object.values(item).some((v) => String(v ?? "").toLowerCase().includes(termo)));
   }, [dados, busca]);
 
-  async function executar(fn) {
+  async function executar(fn, mensagemSucesso = "Operação realizada com sucesso.") {
     setSalvando(true);
     setErro("");
     setAviso("");
     try {
-      await fn();
-      setAviso("Operação realizada com sucesso.");
+      const resp = await fn();
+      setAviso(resp?.mensagem || mensagemSucesso);
       setEdicao(null);
       setExclusao(null);
       setConfirmacao("");
@@ -236,6 +269,27 @@ export default function AdminGerenciamento() {
       setSalvando(false);
     }
   }
+
+  async function reenviarUltimoEmail(item, tipo = aba) {
+    const chave = `${tipo}-${item.id}`;
+    setEnviandoEmailId(chave);
+    setErro("");
+    setAviso("");
+    try {
+      const resp = await api(`/${tipo}/${item.id}/reenviar-email`, {
+        method: "POST",
+        body: JSON.stringify({
+          acao: tipo === "assinaturas" ? "contratar_plano" : undefined,
+        }),
+      });
+      setAviso(resp?.mensagem || "E-mail da última solicitação reenviado com sucesso.");
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setEnviandoEmailId(null);
+    }
+  }
+
   function abrirEdicao(item) { setForm({ ...item }); setEdicao(item); }
   function editar() {
     if (!edicao) return;
@@ -263,6 +317,10 @@ export default function AdminGerenciamento() {
     if (!window.confirm(`Cancelar a assinatura #${item.id}? Esta ação não pode ser desfeita pelo painel.`)) return;
     executar(() => api(`/assinaturas/${item.id}/cancelar`, { method: "PATCH" }));
   }
+  function excluirUsuario() {
+    if (!exclusao) return;
+    executar(() => api(`/usuarios/${exclusao.id}`, { method: "DELETE", body: JSON.stringify({ confirmacao }) }));
+  }
   function trocarAba(id) {
     setAba(id);
     setBusca("");
@@ -274,16 +332,13 @@ export default function AdminGerenciamento() {
   }
 
   useEffect(() => {
-  const html = document.documentElement;
-
-  const esquemaAnterior = html.style.colorScheme;
-
-  html.style.colorScheme = escuro ? "dark" : "light";
-
-  return () => {
-    html.style.colorScheme = esquemaAnterior;
-  };
-}, [escuro]);
+    const html = document.documentElement;
+    const esquemaAnterior = html.style.colorScheme;
+    html.style.colorScheme = escuro ? "dark" : "light";
+    return () => {
+      html.style.colorScheme = esquemaAnterior;
+    };
+  }, [escuro]);
 
   const tabAtual = tabs.find((t) => t.id === aba) || tabs[0];
   const IconeAtual = tabAtual.Icon;
@@ -292,253 +347,381 @@ export default function AdminGerenciamento() {
   const muted = "text-[#718573] dark:text-[#A7B9A8]";
   const dataAtual = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
+  const acoesUsuario = (item) => {
+    const enviando = enviandoEmailId === `usuarios-${item.id}`;
+    return (
+      <div className="flex items-center gap-2">
+        <Acao
+          title="Reenviar e-mail da última solicitação (usuário ou senha)"
+          disabled={enviando || salvando}
+          onClick={() => reenviarUltimoEmail(item, "usuarios")}
+        >
+          <Mail size={16} className={enviando ? "animate-pulse" : ""} />
+        </Acao>
+        <Acao title="Editar usuário" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
+        <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
+        <Acao title="Excluir permanentemente" variant="perigo" onClick={() => { setExclusao(item); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
+      </div>
+    );
+  };
 
-  const acoesUsuario = (item) => <div className="flex items-center gap-2"><Acao title="Editar usuário" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao><Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao><Acao title="Excluir permanentemente" variant="perigo" onClick={() => { setExclusao(item); setConfirmacao(""); }}><Trash2 size={16} /></Acao></div>;
-  const acoesEmpresa = (item) => <div className="flex items-center gap-2"><Acao title="Editar empresa" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao><Acao title={item.status === "ativa" ? "Desativar empresa" : "Reativar empresa"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao></div>;
-  const botaoCancelar = (item) => <button type="button" disabled={!['ativa', 'pendente'].includes(item.status) || salvando} onClick={() => cancelarAssinatura(item)} className={`${botaoBase} !px-3 !py-2 border border-rose-200 bg-rose-50 text-xs text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300 dark:hover:bg-rose-900/30`}><Ban size={15} /> Cancelar</button>;
-  const linhaCard = (rotulo, valor) => <div className="flex items-start justify-between gap-4 text-sm"><span className={`shrink-0 text-xs ${muted}`}>{rotulo}</span><span className="min-w-0 break-words text-right font-medium">{valor}</span></div>;
+  const acoesEmpresa = (item) => (
+    <div className="flex items-center gap-2">
+      <Acao title="Editar empresa" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
+      <Acao title={item.status === "ativa" ? "Desativar empresa" : "Reativar empresa"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
+    </div>
+  );
+
+  const acoesAssinatura = (item) => {
+    const enviando = enviandoEmailId === `assinaturas-${item.id}`;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={enviando || salvando}
+          onClick={() => reenviarUltimoEmail(item, "assinaturas")}
+          className={`${botaoNeutro} !px-3 !py-2 text-xs`}
+        >
+          <Mail size={15} className={enviando ? "animate-pulse" : ""} />
+          {enviando ? "Enviando..." : "Reenviar e-mail"}
+        </button>
+        <button
+          type="button"
+          disabled={!["ativa", "pendente"].includes(item.status) || salvando}
+          onClick={() => cancelarAssinatura(item)}
+          className={`${botaoBase} !px-3 !py-2 border border-rose-200 bg-rose-50 text-xs text-rose-700 hover:border-rose-300 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300 dark:hover:bg-rose-900/30`}
+        >
+          <Ban size={15} /> Cancelar
+        </button>
+      </div>
+    );
+  };
+
+  const linhaCard = (rotulo, valor) => (
+    <div className="flex items-start justify-between gap-4 text-sm">
+      <span className={`shrink-0 text-xs ${muted}`}>{rotulo}</span>
+      <span className="min-w-0 break-words text-right font-medium">{valor}</span>
+    </div>
+  );
 
   function cartaoMobile(item) {
-    if (aba === "usuarios") return <div key={item.id} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={17} /></div><div className="min-w-0"><p className="break-words font-semibold">{item.nome_completo || "—"}</p><p className={`text-xs ${muted}`}>@{item.nome_usuario || "—"} · #{item.id}</p></div></div>
-        <Status valor={item.status_conta} />
+    if (aba === "usuarios") return (
+      <div key={item.id} className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={17} /></div>
+            <div className="min-w-0"><p className="break-words font-semibold">{item.nome_completo || "—"}</p><p className={`text-xs ${muted}`}>@{item.nome_usuario || "—"} · #{item.id}</p></div>
+          </div>
+          <Status valor={item.status_conta} />
+        </div>
+        <p className={`break-all text-xs ${muted}`}>{item.email || "—"}</p>
+        <div className="flex flex-wrap items-center gap-2"><Status valor={item.status_vinculo ?? "sem_vinculo"} /><span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-[#F1F4EF] px-2.5 py-1 text-xs font-semibold dark:bg-[#344E41]">{numero(item.total_empresas)} empresa(s)</span></div>
+        {(Number(item.empresas_ativas) > 0 || Number(item.empresas_inativas) > 0) && <p className={`text-[11px] ${muted}`}>{Number(item.empresas_ativas) > 0 && `${numero(item.empresas_ativas)} vínculo(s) ativo(s)`}{Number(item.empresas_ativas) > 0 && Number(item.empresas_inativas) > 0 && " • "}{Number(item.empresas_inativas) > 0 && `${numero(item.empresas_inativas)} vínculo(s) inativo(s)`}</p>}
+        {item.nomes_empresas_ativas && <p className={`break-words text-[11px] ${muted}`}>Ativas: {item.nomes_empresas_ativas}</p>}
+        {item.nomes_empresas_inativas && <p className={`break-words text-[11px] ${muted}`}>Inativas: {item.nomes_empresas_inativas}</p>}
+        {acoesUsuario(item)}
       </div>
-      <p className={`break-all text-xs ${muted}`}>{item.email || "—"}</p>
-      <div className="flex flex-wrap items-center gap-2"><Status valor={item.status_vinculo ?? "sem_vinculo"} /><span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-[#F1F4EF] px-2.5 py-1 text-xs font-semibold dark:bg-[#344E41]">{numero(item.total_empresas)} empresa(s)</span></div>
-      {(Number(item.empresas_ativas) > 0 || Number(item.empresas_inativas) > 0) && <p className={`text-[11px] ${muted}`}>{Number(item.empresas_ativas) > 0 && `${numero(item.empresas_ativas)} vínculo(s) ativo(s)`}{Number(item.empresas_ativas) > 0 && Number(item.empresas_inativas) > 0 && " • "}{Number(item.empresas_inativas) > 0 && `${numero(item.empresas_inativas)} vínculo(s) inativo(s)`}</p>}
-      {item.nomes_empresas_ativas && <p className={`break-words text-[11px] ${muted}`}>Ativas: {item.nomes_empresas_ativas}</p>}
-      {item.nomes_empresas_inativas && <p className={`break-words text-[11px] ${muted}`}>Inativas: {item.nomes_empresas_inativas}</p>}
-      {acoesUsuario(item)}
-    </div>;
-    if (aba === "empresas") return <div key={item.id} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.razao_social || "—"}</p><p className={`text-xs ${muted}`}>#{item.id} · {item.documento_identificacao || "—"}</p></div><Status valor={item.status} /></div>
-      {linhaCard("Usuários", numero(item.total_usuarios))}
-      {acoesEmpresa(item)}
-    </div>;
-    if (aba === "assinaturas") return <div key={item.id} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.empresa || "—"}</p><p className={`text-xs ${muted}`}>#{item.id} · {item.plano || "—"}</p></div><Status valor={item.status} /></div>
-      {linhaCard("Valor", moeda(item.valor_contratado))}
-      {botaoCancelar(item)}
-    </div>;
-    if (aba === "pagamentos") return <div key={item.id} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.empresa || "—"}</p><p className={`break-all text-xs ${muted}`}>#{item.id} · {item.codigo_transacao || "—"}</p></div><Status valor={item.status} /></div>
-      {linhaCard("Valor", moeda(item.valor))}
-      {linhaCard("Método", <span className="capitalize">{String(item.metodo || "—").replaceAll("_", " ")}</span>)}
-      {linhaCard("Data", formatarData(item.criado_em))}
-    </div>;
-    return <div key={item.id} className="space-y-3 p-4">
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{formatarData(item.criado_em)}</p><p className={`inline-flex items-center gap-1.5 text-xs ${muted}`}><ShieldCheck size={13} className="text-[#588157] dark:text-[#A3B18A]" /> Administrador #{item.admin_id ?? "—"}</p></div><Status valor={item.acao} /></div>
-      {linhaCard("Entidade", <>{item.entidade || "—"} <span className={muted}>#{item.entidade_id ?? "—"}</span></>)}
-      <p className={`break-words text-sm ${muted}`}>{item.descricao || "—"}</p>
-    </div>;
+    );
+    if (aba === "empresas") return (
+      <div key={item.id} className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.razao_social || "—"}</p><p className={`text-xs ${muted}`}>#{item.id} · {item.documento_identificacao || "—"}</p></div><Status valor={item.status} /></div>
+        {linhaCard("Usuários", numero(item.total_usuarios))}
+        {acoesEmpresa(item)}
+      </div>
+    );
+    if (aba === "assinaturas") return (
+      <div key={item.id} className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.empresa || "—"}</p><p className={`text-xs ${muted}`}>#{item.id} · {item.plano || "—"}</p></div><Status valor={item.status} /></div>
+        {linhaCard("Valor", moeda(item.valor_contratado))}
+        {acoesAssinatura(item)}
+      </div>
+    );
+    if (aba === "pagamentos") return (
+      <div key={item.id} className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="break-words font-semibold">{item.empresa || "—"}</p><p className={`break-all text-xs ${muted}`}>#{item.id} · {item.codigo_transacao || "—"}</p></div><Status valor={item.status} /></div>
+        {linhaCard("Valor", moeda(item.valor))}
+        {linhaCard("Método", <span className="capitalize">{String(item.metodo || "—").replaceAll("_", " ")}</span>)}
+        {linhaCard("Data", formatarData(item.criado_em))}
+      </div>
+    );
+    return (
+      <div key={item.id} className="space-y-3 p-4">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-semibold">{formatarData(item.criado_em)}</p><p className={`inline-flex items-center gap-1.5 text-xs ${muted}`}><ShieldCheck size={13} className="text-[#588157] dark:text-[#A3B18A]" /> Administrador #{item.admin_id ?? "—"}</p></div><Status valor={item.acao} /></div>
+        {linhaCard("Entidade", <>{item.entidade || "—"} <span className={muted}>#{item.entidade_id ?? "—"}</span></>)}
+        <p className={`break-words text-sm ${muted}`}>{item.descricao || "—"}</p>
+      </div>
+    );
   }
 
-  if (!temaPronto || verificando || !autorizado) return <div className="flex min-h-screen items-center justify-center bg-[#F8F9F6] text-[#588157] dark:bg-[#111A14] dark:text-[#A3B18A]"><RefreshCw className="animate-spin" size={28} /></div>;
+  function linhaTabela(item) {
+    if (aba === "usuarios") {
+      return (
+        <tr key={item.id} className="border-b border-[#EEF2EC] transition-colors hover:bg-[#F7FAF6] dark:border-[#2C3E31] dark:hover:bg-[#223227]">
+          <td className={td}>#{item.id}</td>
+          <td className={td}>
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={17} /></div>
+              <div className="min-w-0">
+                <p className="font-semibold">{item.nome_completo || "—"}</p>
+                <p className={`text-xs ${muted}`}>@{item.nome_usuario || "—"}</p>
+              </div>
+            </div>
+          </td>
+          <td className={`${td} break-all text-xs`}>{item.email || "—"}</td>
+          <td className={td}><Status valor={item.status_conta} /></td>
+          <td className={td}><Status valor={item.status_vinculo ?? "sem_vinculo"} /></td>
+          <td className={td}><span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-[#F1F4EF] px-2.5 py-1 text-xs font-semibold dark:bg-[#344E41]">{numero(item.total_empresas)}</span></td>
+          <td className={td}>{acoesUsuario(item)}</td>
+        </tr>
+      );
+    }
+    if (aba === "empresas") {
+      return (
+        <tr key={item.id} className="border-b border-[#EEF2EC] transition-colors hover:bg-[#F7FAF6] dark:border-[#2C3E31] dark:hover:bg-[#223227]">
+          <td className={td}>#{item.id}</td>
+          <td className={`${td} font-semibold`}>{item.razao_social || "—"}</td>
+          <td className={`${td} text-xs ${muted}`}>{item.documento_identificacao || "—"}</td>
+          <td className={td}><Status valor={item.status} /></td>
+          <td className={td}>{numero(item.total_usuarios)}</td>
+          <td className={td}>{acoesEmpresa(item)}</td>
+        </tr>
+      );
+    }
+    if (aba === "assinaturas") {
+      return (
+        <tr key={item.id} className="border-b border-[#EEF2EC] transition-colors hover:bg-[#F7FAF6] dark:border-[#2C3E31] dark:hover:bg-[#223227]">
+          <td className={td}>#{item.id}</td>
+          <td className={`${td} font-semibold`}>{item.empresa || "—"}</td>
+          <td className={td}>{item.plano || "—"}</td>
+          <td className={td}>{moeda(item.valor_contratado)}</td>
+          <td className={td}><Status valor={item.status} /></td>
+          <td className={td}>{acoesAssinatura(item)}</td>
+        </tr>
+      );
+    }
+    if (aba === "pagamentos") {
+      return (
+        <tr key={item.id} className="border-b border-[#EEF2EC] transition-colors hover:bg-[#F7FAF6] dark:border-[#2C3E31] dark:hover:bg-[#223227]">
+          <td className={td}>#{item.id} <span className={`block text-xs ${muted}`}>{item.codigo_transacao || "—"}</span></td>
+          <td className={`${td} font-semibold`}>{item.empresa || "—"}</td>
+          <td className={`${td} capitalize`}>{String(item.metodo || "—").replaceAll("_", " ")}</td>
+          <td className={td}>{moeda(item.valor)}</td>
+          <td className={td}><Status valor={item.status} /></td>
+          <td className={td}>{formatarData(item.criado_em)}</td>
+        </tr>
+      );
+    }
+    return (
+      <tr key={item.id} className="border-b border-[#EEF2EC] transition-colors hover:bg-[#F7FAF6] dark:border-[#2C3E31] dark:hover:bg-[#223227]">
+        <td className={td}>{formatarData(item.criado_em)}</td>
+        <td className={td}>Admin #{item.admin_id ?? "—"}</td>
+        <td className={td}><Status valor={item.acao} /></td>
+        <td className={td}>{item.entidade || "—"} <span className={muted}>#{item.entidade_id ?? "—"}</span></td>
+        <td className={`${td} max-w-md break-words ${muted}`}>{item.descricao || "—"}</td>
+      </tr>
+    );
+  }
 
+  if (!temaPronto || verificando || !autorizado) return (
+    <div className="flex min-h-screen items-center justify-center bg-[#F8F9F6] text-[#588157] dark:bg-[#111A14] dark:text-[#A3B18A]">
+      <RefreshCw className="animate-spin" size={28} />
+    </div>
+  );
 
-  return <div className={escuro ? "dark" : ""}>
-    <div className="relative min-h-screen overflow-hidden bg-[#F8F9F6] font-sans text-[#273B31] transition-colors duration-300 dark:bg-[#111A14] dark:text-[#E5EDE5]">
-      <div className="pointer-events-none absolute left-[-15%] top-20 h-[480px] w-[480px] rounded-full bg-[#A3B18A]/10 blur-[100px] dark:bg-[#588157]/10" />
-      <div className="pointer-events-none absolute right-[-12%] top-[430px] h-[440px] w-[440px] rounded-full bg-[#588157]/[0.06] blur-[100px]" />
+  return (
+    <div className={escuro ? "dark" : ""}>
+      <div className="relative min-h-screen overflow-hidden bg-[#F8F9F6] font-sans text-[#273B31] transition-colors duration-300 dark:bg-[#111A14] dark:text-[#E5EDE5]">
+        <div className="pointer-events-none absolute left-[-15%] top-20 h-[480px] w-[480px] rounded-full bg-[#A3B18A]/10 blur-[100px] dark:bg-[#588157]/10" />
+        <div className="pointer-events-none absolute right-[-12%] top-[430px] h-[440px] w-[440px] rounded-full bg-[#588157]/[0.06] blur-[100px]" />
 
         <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-2 border-b border-[#DAD7CD] bg-white/90 px-3 backdrop-blur-xl dark:border-[#34483A] dark:bg-[#1C2920]/95 min-[400px]:px-4 sm:h-[76px] sm:gap-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] dark:bg-[#273B31] sm:h-11 sm:w-11"><img src="/logo_v_darkmode.png" alt="Visora" className="h-8 w-auto object-contain sm:h-9" /></div>
-            <div className="min-w-0"><p className="truncate text-sm font-semibold sm:text-base">Visora <span className="text-[#92A092]">/</span> Administração</p><p className="hidden text-xs capitalize text-[#7B8C7D] dark:text-[#B4C5B5] md:block">{dataAtual}</p></div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] dark:bg-[#273B31] sm:h-11 sm:w-11">
+              <img src="/logo_v_darkmode.png" alt="Visora" className="h-8 w-auto object-contain sm:h-9" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold sm:text-base">Visora <span className="text-[#92A092]">/</span> Administração</p>
+              <p className="hidden text-xs capitalize text-[#7B8C7D] dark:text-[#B4C5B5] md:block">{dataAtual}</p>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-            <BotaoIcone title={escuro ? "Ativar modo claro" : "Ativar modo escuro"} onClick={alternarTema}>{escuro ? <Sun size={19}/> : <Moon size={19}/>}</BotaoIcone>
-            <BotaoIcone title="Atualizar dados" disabled={carregando} onClick={carregar}><RefreshCw size={18} className={carregando ? "animate-spin" : ""}/></BotaoIcone>
+            <BotaoIcone title={escuro ? "Ativar modo claro" : "Ativar modo escuro"} onClick={alternarTema}>{escuro ? <Sun size={19} /> : <Moon size={19} />}</BotaoIcone>
+            <BotaoIcone title="Atualizar dados" disabled={carregando} onClick={carregar}><RefreshCw size={18} className={carregando ? "animate-spin" : ""} /></BotaoIcone>
             <div className="relative">
               <button type="button" onClick={() => setPerfilAberto((v) => !v)} aria-expanded={perfilAberto} className="flex items-center gap-2 rounded-xl border border-[#DAD7CD] bg-white px-2 py-1.5 transition hover:bg-[#EDF2EB] dark:border-[#34483A] dark:bg-[#273B31] dark:hover:bg-[#344E41] sm:px-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={18}/></div>
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={18} /></div>
                 <div className="hidden max-w-36 text-left sm:block"><p className="truncate text-xs font-semibold">{administrador.nome}</p><p className="text-[11px] text-[#7B8C7D] dark:text-[#B4C5B5]">Administrador</p></div>
-                <ChevronDown size={15} className="hidden text-[#7B8C7D] sm:block"/>
+                <ChevronDown size={15} className="hidden text-[#7B8C7D] sm:block" />
               </button>
-              {perfilAberto && <div className="absolute right-0 top-full z-50 mt-2 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-[#DAD7CD] bg-white p-2 shadow-xl dark:border-[#34483A] dark:bg-[#1C2920]">
-                <div className="border-b border-[#DAD7CD] px-3 py-3 dark:border-[#34483A]"><p className="flex items-center gap-2 text-xs font-semibold text-[#588157] dark:text-[#A3B18A]"><ShieldCheck size={16}/> Conta administrativa</p><p className="mt-2 truncate text-sm font-semibold">{administrador.nome}</p><p className="truncate text-xs text-[#7B8C7D] dark:text-[#B4C5B5]">{administrador.email}</p></div>
-                <button type="button" onClick={sair} className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"><LogOut size={17}/> Sair da conta</button>
-              </div>}
+              {perfilAberto && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-[#DAD7CD] bg-white p-2 shadow-xl dark:border-[#34483A] dark:bg-[#1C2920]">
+                  <div className="border-b border-[#DAD7CD] px-3 py-3 dark:border-[#34483A]">
+                    <p className="flex items-center gap-2 text-xs font-semibold text-[#588157] dark:text-[#A3B18A]"><ShieldCheck size={16} /> Conta administrativa</p>
+                    <p className="mt-2 truncate text-sm font-semibold">{administrador.nome}</p>
+                    <p className="truncate text-xs text-[#7B8C7D] dark:text-[#B4C5B5]">{administrador.email}</p>
+                  </div>
+                  <button type="button" onClick={sair} className="mt-2 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"><LogOut size={17} /> Sair da conta</button>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         <nav aria-label="Navegação administrativa" className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto px-4 py-3 sm:px-7 lg:px-10">
-          <Link href="/administracao_pagina_inicial" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#DAD7CD] bg-white px-4 py-2.5 text-sm font-semibold text-[#3A5A40] transition hover:border-[#588157] hover:bg-[#EDF3EB] dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#C9DACB] dark:hover:bg-[#273B31]"><LayoutDashboard size={17}/> Visão geral</Link>
-          <Link href="/admin_gerenciamento" aria-current="page" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#3A5A40] px-4 py-2.5 text-sm font-semibold text-white dark:bg-[#588157]"><Settings2 size={17}/> Gerenciamento</Link>
+          <Link href="/administracao_pagina_inicial" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#DAD7CD] bg-white px-4 py-2.5 text-sm font-semibold text-[#3A5A40] transition hover:border-[#588157] hover:bg-[#EDF3EB] dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#C9DACB] dark:hover:bg-[#273B31]"><LayoutDashboard size={17} /> Visão geral</Link>
+          <Link href="/admin_gerenciamento" aria-current="page" className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#3A5A40] px-4 py-2.5 text-sm font-semibold text-white dark:bg-[#588157]"><Settings2 size={17} /> Gerenciamento</Link>
         </nav>
-      <main className="relative z-10 mx-auto max-w-[1600px] space-y-6 px-4 pb-12 pt-6 sm:space-y-7 sm:px-7 sm:pb-14 sm:pt-8 lg:px-10 lg:pt-10">
-        <section className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div className="min-w-0">
-            <p className="mb-3 inline-flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#588157] dark:text-[#A3B18A] sm:text-[11px] sm:tracking-[0.18em]"><span className="h-2 w-2 shrink-0 rounded-full bg-[#588157] dark:bg-[#A3B18A]" /> Painel administrativo <ChevronRight size={13} /> Gerenciamento</p>
-            <h1 className="text-xl font-bold tracking-tight min-[400px]:text-2xl sm:text-3xl lg:text-[34px]">Gestão da plataforma</h1>
-            <p className={`mt-2 max-w-2xl text-sm leading-6 ${muted}`}>Controle os usuários, empresas, assinaturas e pagamentos da Visora com segurança e organização.</p>
-          </div>
-        </section>
 
-        <section aria-label="Seções de gerenciamento" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {tabs.map(({ id, nome, Icon, descricao }, indice) => {
-            const ativo = aba === id;
-            return <button key={id} type="button" onClick={() => trocarAba(id)} aria-current={ativo ? "page" : undefined}
-              className={`group relative flex min-h-[96px] flex-col items-start justify-between overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#588157]/20 sm:min-h-[105px] sm:p-4 ${indice === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""} ${ativo ? "border-[#3A5A40] bg-[#3A5A40] text-white shadow-lg shadow-[#3A5A40]/15 dark:border-[#588157] dark:bg-[#344E41]" : "border-[#DAD7CD] bg-white text-[#273B31] shadow-sm hover:border-[#A3B18A] hover:bg-[#F3F7F1] dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#E5EDE5] dark:hover:border-[#7E9971] dark:hover:bg-[#273B31]"}`}>
-              <div className="flex w-full items-center justify-between gap-2">
-                <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${ativo ? "bg-white/15 text-white" : "bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"}`}><Icon size={19} /></span>
-                <ArrowRight size={16} className={`transition-all duration-200 group-hover:translate-x-1 ${ativo ? "text-white/80" : "text-[#9BAC9C]"}`} />
-              </div>
-              <div className="mt-3"><p className="text-sm font-bold">{nome}</p><p className={`mt-0.5 hidden text-[11px] sm:block ${ativo ? "text-white/70" : muted}`}>{descricao}</p></div>
-              {ativo && <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full bg-[#A3B18A]" />}
-            </button>;
-          })}
-        </section>
-
-        <section className="overflow-hidden rounded-[22px] border border-[#DAD7CD]/90 bg-white shadow-sm shadow-[#273B31]/[0.04] dark:border-[#34483A] dark:bg-[#1C2920] dark:shadow-black/10">
-          <div className="flex flex-col justify-between gap-5 border-b border-[#E4EAE1] p-4 dark:border-[#34483A] sm:p-6 lg:flex-row lg:items-center">
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><IconeAtual size={22} /></div>
-              <div className="min-w-0"><h2 className="text-base font-bold tracking-tight sm:text-lg">{info.titulo}</h2><p className={`mt-1 max-w-xl text-xs leading-5 sm:text-sm ${muted}`}>{info.texto}</p></div>
+        <main className="relative z-10 mx-auto max-w-[1600px] space-y-6 px-4 pb-12 pt-6 sm:space-y-7 sm:px-7 sm:pb-14 sm:pt-8 lg:px-10 lg:pt-10">
+          <section className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+            <div className="min-w-0">
+              <p className="mb-3 inline-flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#588157] dark:text-[#A3B18A] sm:text-[11px] sm:tracking-[0.18em]"><span className="h-2 w-2 shrink-0 rounded-full bg-[#588157] dark:bg-[#A3B18A]" /> Painel administrativo <ChevronRight size={13} /> Gerenciamento</p>
+              <h1 className="text-xl font-bold tracking-tight min-[400px]:text-2xl sm:text-3xl lg:text-[34px]">Gestão da plataforma</h1>
+              <p className={`mt-2 max-w-2xl text-sm leading-6 ${muted}`}>Controle os usuários, empresas, assinaturas e pagamentos da Visora com segurança e organização.</p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="relative min-w-0 sm:w-64 lg:w-72"><Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8C7D]" />
-                <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar registros..." aria-label="Pesquisar registros" className={`${campo} !py-2.5 !pl-10`} />
-                {busca && <button type="button" title="Limpar pesquisa" aria-label="Limpar pesquisa" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7B8C7D] hover:text-[#3A5A40]"><X size={15} /></button>}
+          </section>
+
+          <section aria-label="Seções de gerenciamento" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {tabs.map(({ id, nome, Icon, descricao }, indice) => {
+              const ativo = aba === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => trocarAba(id)}
+                  aria-current={ativo ? "page" : undefined}
+                  className={`group relative flex min-h-[96px] flex-col items-start justify-between overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#588157]/20 sm:min-h-[105px] sm:p-4 ${indice === tabs.length - 1 ? "col-span-2 sm:col-span-1" : ""} ${ativo ? "border-[#3A5A40] bg-[#3A5A40] text-white shadow-lg shadow-[#3A5A40]/15 dark:border-[#588157] dark:bg-[#344E41]" : "border-[#DAD7CD] bg-white text-[#273B31] shadow-sm hover:border-[#A3B18A] hover:bg-[#F3F7F1] dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#E5EDE5] dark:hover:border-[#7E9971] dark:hover:bg-[#273B31]"}`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${ativo ? "bg-white/15 text-white" : "bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"}`}><Icon size={19} /></span>
+                    <ArrowRight size={16} className={`transition-all duration-200 group-hover:translate-x-1 ${ativo ? "text-white/80" : "text-[#9BAC9C]"}`} />
+                  </div>
+                  <div className="mt-3"><p className="text-sm font-bold">{nome}</p><p className={`mt-0.5 hidden text-[11px] sm:block ${ativo ? "text-white/70" : muted}`}>{descricao}</p></div>
+                  {ativo && <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-t-full bg-[#A3B18A]" />}
+                </button>
+              );
+            })}
+          </section>
+
+          <section className="overflow-hidden rounded-[22px] border border-[#DAD7CD]/90 bg-white shadow-sm shadow-[#273B31]/[0.04] dark:border-[#34483A] dark:bg-[#1C2920] dark:shadow-black/10">
+            <div className="flex flex-col justify-between gap-5 border-b border-[#E4EAE1] p-4 dark:border-[#34483A] sm:p-6 lg:flex-row lg:items-center">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><IconeAtual size={22} /></div>
+                <div className="min-w-0"><h2 className="text-base font-bold tracking-tight sm:text-lg">{info.titulo}</h2><p className={`mt-1 max-w-xl text-xs leading-5 sm:text-sm ${muted}`}>{info.texto}</p></div>
               </div>
-              <button type="button" onClick={carregar} disabled={carregando} className={`${botaoNeutro} w-full sm:w-auto`}><RefreshCw size={16} className={carregando ? "animate-spin" : ""} /> Atualizar</button>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="relative min-w-0 sm:w-64 lg:w-72">
+                  <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7B8C7D]" />
+                  <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar registros..." aria-label="Pesquisar registros" className={`${campo} !py-2.5 !pl-10`} />
+                  {busca && <button type="button" title="Limpar pesquisa" aria-label="Limpar pesquisa" onClick={() => setBusca("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7B8C7D] hover:text-[#3A5A40]"><X size={15} /></button>}
+                </div>
+                <button type="button" onClick={carregar} disabled={carregando} className={`${botaoNeutro} w-full sm:w-auto`}><RefreshCw size={16} className={carregando ? "animate-spin" : ""} /> Atualizar</button>
+              </div>
             </div>
-          </div>
 
-          {(erro || aviso) && <div className="space-y-2 px-4 pt-5 sm:px-6">
-            {erro && <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300"><AlertCircle size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1 break-words">{erro}</span><button type="button" onClick={() => setErro("")} title="Dispensar aviso"><X size={16} /></button></div>}
-            {aviso && <div role="status" className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300"><CheckCircle2 size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1">{aviso}</span><button type="button" onClick={() => setAviso("")} title="Dispensar aviso"><X size={16} /></button></div>}
-          </div>}
+            {(erro || aviso) && (
+              <div className="space-y-2 px-4 pt-5 sm:px-6">
+                {erro && <div role="alert" className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300"><AlertCircle size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1 break-words">{erro}</span><button type="button" onClick={() => setErro("")} title="Dispensar aviso"><X size={16} /></button></div>}
+                {aviso && <div role="status" className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-300"><CheckCircle2 size={18} className="mt-0.5 shrink-0" /><span className="min-w-0 flex-1">{aviso}</span><button type="button" onClick={() => setAviso("")} title="Dispensar aviso"><X size={16} /></button></div>}
+              </div>
+            )}
 
-          {/* LISTA EM CARDS (celular) */}
-          <div className="divide-y divide-[#E8EDE5] md:hidden dark:divide-[#34483A]">
-            {filtrados.map((item) => cartaoMobile(item))}
-            {!filtrados.length && <div className="flex flex-col items-center gap-3 px-6 py-14 text-center"><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF2EB] text-[#7E9971] dark:bg-[#273B31]"><Search size={24} /></div><p className="font-semibold">{carregando ? "Carregando registros..." : "Nenhum registro encontrado"}</p><p className={`max-w-sm text-xs ${muted}`}>{carregando ? "Consultando as informações da plataforma." : busca ? "Tente pesquisar usando outro nome, ID ou termo." : "Ainda não há registros disponíveis nesta seção."}</p></div>}
-          </div>
+            <div className="divide-y divide-[#E8EDE5] md:hidden dark:divide-[#34483A]">
+              {filtrados.map((item) => cartaoMobile(item))}
+              {!filtrados.length && (
+                <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF2EB] text-[#7E9971] dark:bg-[#273B31]"><Search size={24} /></div>
+                  <p className="font-semibold">{carregando ? "Carregando registros..." : "Nenhum registro encontrado"}</p>
+                  <p className={`max-w-sm text-xs ${muted}`}>{carregando ? "Consultando as informações da plataforma." : busca ? "Tente pesquisar usando outro nome, ID ou termo." : "Ainda não há registros disponíveis nesta seção."}</p>
+                </div>
+              )}
+            </div>
 
-          {/* TABELA (tablet e desktop) */}
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[780px] text-left text-sm">
-              <thead><tr className="border-b border-[#DAD7CD] bg-[#F1F4EF] text-[11px] uppercase tracking-[0.08em] text-[#657968] dark:border-[#34483A] dark:bg-[#273B31] dark:text-[#B4C5B5]">
-                {cabecalhos[aba].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-4 py-4 font-bold lg:px-5">{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {filtrados.map((item) => <tr key={item.id} className="border-b border-[#E8EDE5] transition-colors duration-150 last:border-b-0 hover:bg-[#F6F9F4] dark:border-[#34483A] dark:hover:bg-[#273B31]/70">
-                  {aba === "usuarios" ? <>
-                    <td className={`${td} font-semibold ${muted}`}>#{item.id}</td>
-                    <td className={td}><div className="flex items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><UserRound size={17} /></div><div className="min-w-0"><p className="max-w-[210px] truncate font-semibold">{item.nome_completo || "—"}</p><p className={`mt-0.5 text-xs ${muted}`}>@{item.nome_usuario || "—"}</p></div></div></td>
-                    <td className={`${td} ${muted}`}>{item.email || "—"}</td>
-                    <td className={td}><Status valor={item.status_conta} /></td>
-                    <td className={td}>
-                      <div className="flex flex-col items-start gap-1.5">
-                        <Status valor={item.status_vinculo ?? "sem_vinculo"} />
-                        {Number(item.empresas_ativas) > 0 && <span className={`text-[11px] ${muted}`}>{numero(item.empresas_ativas)} vínculo(s) ativo(s)</span>}
-                        {Number(item.empresas_inativas) > 0 && <span className={`text-[11px] ${muted}`}>{numero(item.empresas_inativas)} vínculo(s) inativo(s)</span>}
-                        {item.nomes_empresas_ativas && <span className={`max-w-[220px] truncate text-[11px] ${muted}`} title={item.nomes_empresas_ativas}>Ativas: {item.nomes_empresas_ativas}</span>}
-                        {item.nomes_empresas_inativas && <span className={`max-w-[220px] truncate text-[11px] ${muted}`} title={item.nomes_empresas_inativas}>Inativas: {item.nomes_empresas_inativas}</span>}
-                      </div>
-                    </td>
-                    <td className={td}><span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-[#F1F4EF] px-2.5 py-1 text-xs font-semibold dark:bg-[#344E41]">{numero(item.total_empresas)}</span></td>
-                    <td className={td}>{acoesUsuario(item)}</td>
-                  </> : aba === "empresas" ? <>
-                    <td className={`${td} font-semibold ${muted}`}>#{item.id}</td>
-                    <td className={`${td} font-semibold`}>{item.razao_social || "—"}</td>
-                    <td className={`${td} ${muted}`}>{item.documento_identificacao || "—"}</td>
-                    <td className={td}><Status valor={item.status} /></td>
-                    <td className={td}><span className="inline-flex min-w-8 items-center justify-center rounded-lg bg-[#F1F4EF] px-2.5 py-1 text-xs font-semibold dark:bg-[#344E41]">{numero(item.total_usuarios)}</span></td>
-                    <td className={td}>{acoesEmpresa(item)}</td>
-                  </> : aba === "assinaturas" ? <>
-                    <td className={`${td} font-semibold ${muted}`}>#{item.id}</td>
-                    <td className={`${td} font-semibold`}>{item.empresa || "—"}</td>
-                    <td className={td}>{item.plano || "—"}</td>
-                    <td className={`${td} whitespace-nowrap font-semibold`}>{moeda(item.valor_contratado)}</td>
-                    <td className={td}><Status valor={item.status} /></td>
-                    <td className={td}>{botaoCancelar(item)}</td>
-                  </> : aba === "pagamentos" ? <>
-                    <td className={td}><p className="font-semibold">#{item.id}</p><p className={`mt-0.5 max-w-[160px] truncate text-xs ${muted}`} title={item.codigo_transacao || ""}>{item.codigo_transacao || "—"}</p></td>
-                    <td className={`${td} font-medium`}>{item.empresa || "—"}</td>
-                    <td className={`${td} capitalize ${muted}`}>{String(item.metodo || "—").replaceAll("_", " ")}</td>
-                    <td className={`${td} whitespace-nowrap font-semibold`}>{moeda(item.valor)}</td>
-                    <td className={td}><Status valor={item.status} /></td>
-                    <td className={`${td} whitespace-nowrap ${muted}`}>{formatarData(item.criado_em)}</td>
-                  </> : <>
-                    <td className={`${td} whitespace-nowrap ${muted}`}>{formatarData(item.criado_em)}</td>
-                    <td className={td}><span className="inline-flex items-center gap-1.5 font-semibold"><ShieldCheck size={15} className="text-[#588157] dark:text-[#A3B18A]" /> #{item.admin_id ?? "—"}</span></td>
-                    <td className={td}><Status valor={item.acao} /></td>
-                    <td className={`${td} whitespace-nowrap font-medium`}>{item.entidade || "—"} <span className={muted}>#{item.entidade_id ?? "—"}</span></td>
-                    <td className={`${td} min-w-[240px] ${muted}`}>{item.descricao || "—"}</td>
-                  </>}
-                </tr>)}
-                {!filtrados.length && <tr><td colSpan={cabecalhos[aba].length} className="px-6 py-16 text-center"><div className="flex flex-col items-center gap-3"><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF2EB] text-[#7E9971] dark:bg-[#273B31]"><Search size={24} /></div><p className="font-semibold">{carregando ? "Carregando registros..." : "Nenhum registro encontrado"}</p><p className={`max-w-sm text-xs ${muted}`}>{carregando ? "Consultando as informações da plataforma." : busca ? "Tente pesquisar usando outro nome, ID ou termo." : "Ainda não há registros disponíveis nesta seção."}</p></div></td></tr>}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex flex-col gap-2 border-t border-[#E4EAE1] bg-[#FCFDFC] px-4 py-4 text-xs text-[#718573] dark:border-[#34483A] dark:bg-[#18231B] dark:text-[#A7B9A8] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span className="inline-flex items-center gap-2"><SlidersHorizontal size={14} className="shrink-0" /> Exibindo <strong className="text-[#3A5A40] dark:text-[#E5EDE5]">{numero(filtrados.length)}</strong> de {numero(dados.length)} registros</span>
-            <span className="inline-flex items-center gap-2"><FileClock size={14} className="shrink-0" /> Listagem limitada aos 300 registros mais recentes</span>
-          </div>
-        </section>
-        <p className={`flex items-center justify-center gap-2 text-center text-xs ${muted}`}><LockKeyhole size={14} className="shrink-0" /> Área restrita à administração da Visora</p>
-      </main>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[780px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#DAD7CD] bg-[#F1F4EF] text-[11px] uppercase tracking-[0.08em] text-[#657968] dark:border-[#34483A] dark:bg-[#273B31] dark:text-[#B4C5B5]">
+                    {cabecalhos[aba].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-4 py-4 font-bold lg:px-5">{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtrados.map((item) => linhaTabela(item))}
+                  {!filtrados.length && (
+                    <tr>
+                      <td colSpan={cabecalhos[aba].length} className="px-6 py-14 text-center">
+                        <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
+                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EDF2EB] text-[#7E9971] dark:bg-[#273B31]"><Search size={24} /></div>
+                          <p className="font-semibold">{carregando ? "Carregando registros..." : "Nenhum registro encontrado"}</p>
+                          <p className={`text-xs ${muted}`}>{carregando ? "Consultando as informações da plataforma." : busca ? "Tente pesquisar usando outro nome, ID ou termo." : "Ainda não há registros disponíveis nesta seção."}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
 
-      {mudancaStatus && <Modal onClose={() => setMudancaStatus(null)} maxWidth="max-w-md" disabled={salvando}>
-        <div className="flex items-start justify-between gap-3 border-b border-[#DAD7CD] p-5 dark:border-[#34483A] sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><Power size={22} /></div>
-            <div><h2 className="text-lg font-bold">{["inativo", "inativa"].includes(mudancaStatus.proximo) ? "Confirmar inativação" : "Confirmar reativação"}</h2><p className={`mt-1 text-xs ${muted}`}>Gerenciamento administrativo</p></div>
-          </div>
-          <Acao title="Fechar" onClick={() => setMudancaStatus(null)} disabled={salvando}><X size={18} /></Acao>
-        </div>
-        <div className="space-y-4 p-5 sm:p-6">
-          <p className="break-words text-sm leading-6">Deseja {['inativo', 'inativa'].includes(mudancaStatus.proximo) ? 'inativar' : 'reativar'} <strong>{mudancaStatus.tipo === 'usuarios' ? mudancaStatus.item.nome_completo : mudancaStatus.item.razao_social}</strong>?</p>
-          {mudancaStatus.tipo === 'usuarios' && <div className="flex gap-2.5 rounded-xl border border-[#DAD7CD] bg-[#F8F9F6] p-3 text-xs leading-5 text-[#536B57] dark:border-[#34483A] dark:bg-[#111A14] dark:text-[#C4D5C4]"><Info size={17} className="mt-0.5 shrink-0" /><span>Esta ação altera somente a conta geral. Os vínculos empresariais permanecem como estão. Para acessar uma empresa, tanto a conta quanto o vínculo precisam estar ativos.</span></div>}
-          {erro && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300">{erro}</p>}
-          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-            <button type="button" disabled={salvando} onClick={() => setMudancaStatus(null)} className={botaoNeutro}>Cancelar</button>
-            <button type="button" disabled={salvando} onClick={confirmarMudancaStatus} className={['inativo', 'inativa'].includes(mudancaStatus.proximo) ? botaoPerigo : botaoPrimario}>{salvando ? <RefreshCw size={16} className="animate-spin" /> : <Power size={16} />}{salvando ? 'Processando...' : 'Confirmar'}</button>
-          </div>
-        </div>
-      </Modal>}
+        {edicao && (
+          <Modal onClose={() => setEdicao(null)} disabled={salvando}>
+            <div className="flex items-center justify-between border-b border-[#E4EAE1] px-6 py-4 dark:border-[#34483A]">
+              <h3 className="text-base font-bold">Editar {aba === "usuarios" ? "usuário" : "empresa"} #{edicao.id}</h3>
+              <button type="button" onClick={() => setEdicao(null)} disabled={salvando} className="rounded-lg p-1 text-[#7B8C7D] hover:bg-[#F1F4EF]"><X size={18} /></button>
+            </div>
+            <div className="space-y-4 p-6">
+              {(aba === "usuarios" ? camposUsuario : camposEmpresa).map(([chave, rotulo]) => (
+                <div key={chave}>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#526456] dark:text-[#B4C5B5]">{rotulo}</label>
+                  {opcoes[chave] ? (
+                    <select value={form[chave] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [chave]: e.target.value }))} className={campo}>
+                      <option value="">Selecione...</option>
+                      {opcoes[chave].map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+                    </select>
+                  ) : (
+                    <input value={form[chave] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [chave]: e.target.value }))} className={campo} />
+                  )}
+                </div>
+              ))}
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEdicao(null)} disabled={salvando} className={botaoNeutro}>Cancelar</button>
+                <button type="button" onClick={editar} disabled={salvando} className={botaoPrimario}><Save size={16} /> {salvando ? "Salvando..." : "Salvar"}</button>
+              </div>
+            </div>
+          </Modal>
+        )}
 
-      {edicao && <Modal onClose={() => setEdicao(null)} disabled={salvando}>
-        <div className="flex items-start justify-between gap-3 border-b border-[#E4EAE1] p-5 dark:border-[#34483A] sm:p-6">
-          <div className="flex items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E7EFE5] text-[#588157] dark:bg-[#344E41] dark:text-[#A3B18A]"><Pencil size={20} /></div><div><h2 className="text-lg font-bold">Editar {aba === "usuarios" ? "usuário" : "empresa"}</h2><p className={`mt-0.5 text-xs ${muted}`}>Registro #{edicao.id} • Atualize os campos necessários</p></div></div>
-          <Acao title="Fechar edição" onClick={() => setEdicao(null)} disabled={salvando}><X size={18} /></Acao>
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); editar(); }} className="p-5 sm:p-6">
-          {erro && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300">{erro}</p>}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {(aba === "usuarios" ? camposUsuario : camposEmpresa).map(([k, nome]) => <label key={k} className={`block text-sm ${["nome_completo", "razao_social"].includes(k) ? "sm:col-span-2" : ""}`}>
-              <span className="mb-2 block text-xs font-semibold text-[#536B57] dark:text-[#C4D5C4]">{nome}</span>
-              {opcoes[k] ? <select className={campo} value={form[k] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}>
-                {!form[k] && <option value="">Selecione...</option>}
-                {opcoes[k].map((v) => <option key={v} value={v}>{v}</option>)}
-              </select> : <input className={campo} type={k.includes("email") ? "email" : "text"} value={form[k] ?? ""} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} required={["nome_completo", "nome_usuario", "razao_social"].includes(k)} />}
-            </label>)}
-          </div>
-          <div className="mt-6 flex flex-col-reverse gap-2 border-t border-[#E4EAE1] pt-5 dark:border-[#34483A] sm:flex-row sm:justify-end">
-            <button type="button" disabled={salvando} onClick={() => setEdicao(null)} className={botaoNeutro}>Cancelar</button>
-            <button type="submit" disabled={salvando} className={botaoPrimario}>{salvando ? <RefreshCw size={17} className="animate-spin" /> : <Save size={17} />}{salvando ? "Salvando..." : "Salvar alterações"}</button>
-          </div>
-        </form>
-      </Modal>}
+        {mudancaStatus && (
+          <Modal onClose={() => setMudancaStatus(null)} maxWidth="max-w-md" disabled={salvando}>
+            <div className="space-y-4 p-6">
+              <h3 className="text-base font-bold">Alterar status</h3>
+              <p className={`text-sm ${muted}`}>
+                Deseja alterar o status de <strong className="text-[#273B31] dark:text-[#E5EDE5]">#{mudancaStatus.item.id}</strong> para <strong className="capitalize text-[#273B31] dark:text-[#E5EDE5]">{mudancaStatus.proximo}</strong>?
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setMudancaStatus(null)} disabled={salvando} className={botaoNeutro}>Cancelar</button>
+                <button type="button" onClick={confirmarMudancaStatus} disabled={salvando} className={botaoPrimario}>{salvando ? "Atualizando..." : "Confirmar"}</button>
+              </div>
+            </div>
+          </Modal>
+        )}
 
-      {exclusao && <Modal onClose={() => setExclusao(null)} maxWidth="max-w-md" disabled={salvando}>
-        <div className="border-b border-rose-100 bg-rose-50/70 p-5 dark:border-rose-900/40 dark:bg-rose-950/20 sm:p-6">
-          <div className="flex items-start justify-between gap-3"><div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"><Trash2 size={23} /></div><Acao title="Fechar confirmação" onClick={() => setExclusao(null)} disabled={salvando}><X size={18} /></Acao></div>
-          <h2 className="mt-4 text-lg font-bold text-rose-800 dark:text-rose-300 sm:text-xl">Excluir usuário permanentemente?</h2>
-          <p className="mt-2 text-sm leading-6 text-rose-800/80 dark:text-rose-200/80">Esta ação é irreversível e exige confirmação.</p>
-        </div>
-        <div className="space-y-5 p-5 sm:p-6">
-          {erro && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/25 dark:text-rose-300">{erro}</p>}
-          <div className="rounded-xl border border-[#DAD7CD] bg-[#F8F9F6] p-4 dark:border-[#34483A] dark:bg-[#111A14]"><p className={`text-xs ${muted}`}>Usuário selecionado</p><p className="mt-1 break-words text-sm font-bold">{exclusao.nome_completo}</p><p className={`mt-1 break-all text-xs ${muted}`}>{exclusao.email}</p><div className="mt-3"><Status valor={exclusao.status_conta} /></div></div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/15 dark:text-amber-200"><Info size={17} className="mt-0.5 shrink-0" /> A conta precisa estar desativada e não pode possuir vínculos ou histórico protegido. Se houver impedimentos, o servidor bloqueará a exclusão.</div>
-          <label className="block text-sm"><span className="mb-2 block font-semibold">Digite <strong className="text-rose-700 dark:text-rose-300">EXCLUIR</strong> para confirmar</span><input autoComplete="off" spellCheck={false} className={campo} placeholder="EXCLUIR" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} /></label>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" disabled={salvando} onClick={() => setExclusao(null)} className={botaoNeutro}>Voltar</button><button type="button" disabled={confirmacao !== "EXCLUIR" || salvando} onClick={() => executar(() => api(`/usuarios/${exclusao.id}`, { method: "DELETE", body: JSON.stringify({ confirmacao }) }))} className={botaoPerigo}>{salvando ? <RefreshCw size={16} className="animate-spin" /> : <Trash2 size={16} />}{salvando ? "Excluindo..." : "Excluir definitivamente"}</button></div>
-        </div>
-      </Modal>}
+        {exclusao && (
+          <Modal onClose={() => setExclusao(null)} maxWidth="max-w-md" disabled={salvando}>
+            <div className="space-y-4 p-6">
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-300">Excluir usuário #{exclusao.id}</h3>
+              <p className={`text-sm ${muted}`}>
+                Essa ação é permanente. Digite <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
+              </p>
+              <input value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} placeholder="Digite EXCLUIR" className={campo} />
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setExclusao(null)} disabled={salvando} className={botaoNeutro}>Cancelar</button>
+                <button type="button" onClick={excluirUsuario} disabled={salvando || confirmacao !== "EXCLUIR"} className={botaoPerigo}><Trash2 size={16} /> {salvando ? "Excluindo..." : "Excluir"}</button>
+              </div>
+            </div>
+          </Modal>
+        )}
+      </div>
     </div>
-  </div>;
+  );
 }
