@@ -288,6 +288,12 @@ export async function enviarCredenciais({
     "/areapublica_pagina_ativar_conta"
   );
 
+  console.log("[DEBUG LINK - emailService.enviarCredenciais]", {
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    linkRecebido: linkAtivacao,
+    linkFinal: url.toString(),
+  });
+
   const nomeSeguro = escaparHTML(nome);
   const linkSeguro = escaparHTML(url.toString());
   const assunto = "Sua conta está pronta para ativação | Visora";
