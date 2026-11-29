@@ -250,6 +250,11 @@ export async function confirmarPagamento(codigo) {
     conexao.release();
   }
 
+  console.log("[DEBUG LINK - contratacaoService]", {
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    linkAtivacao: credenciais.linkAtivacao,
+  });
+
   try {
     await enviarCredenciais(credenciais);
   } catch (error) {
