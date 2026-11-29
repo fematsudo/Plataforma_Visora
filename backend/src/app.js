@@ -28,11 +28,24 @@ import empresasRoutes from "./routes/empresasRoutes.js";
 
 const app = express();
 
+const origensPermitidas = (
+  process.env.FRONTEND_URL || "http://localhost:3000"
+)
+  .split(",")
+  .map((origem) => origem.trim())
+  .filter(Boolean);
+
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || "http://localhost:3000",
-  }),
+    origin(origin, callback) {
+      if (!origin || origensPermitidas.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origem não permitida pelo CORS"));
+    },
+  })
 );
 app.use(express.json());
 
@@ -41,7 +54,6 @@ app.get("/", (request, response) => {
     message: "API do projeto base",
   });
 });
- 
 
 const limitarRecuperacaoCredenciais = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -55,7 +67,6 @@ const limitarRecuperacaoCredenciais = rateLimit({
       "Muitas solicitações. Aguarde 15 minutos e tente novamente.",
   },
 });
-
 
 app.use(
   "/api/contas/esqueceu-usuario",
@@ -72,10 +83,7 @@ app.use(
   limitarRecuperacaoCredenciais
 );
 
-
-
 app.use("/api/contas", contasRoutes);
-
 
 app.use("/api/health", healthRoutes);
 app.use("/api/planos", planosRoutes);
@@ -84,7 +92,7 @@ app.use("/api/webhooks", webhookRoutes);
 app.use("/api/conversas", conversasRoutes);
 app.use("/api/assinaturas", assinaturasRoutes);
 app.use("/api/equipe", equipeRoutes);
-app.use("/api/informacoes-contabeis",informacoesContabeisRoutes);
+app.use("/api/informacoes-contabeis", informacoesContabeisRoutes);
 app.use("/api/movimentacoes-bancarias", movimentacoesBancariasRoutes);
 app.use("/api/patrimonio", patrimonioRoutes);
 app.use("/api/emprestimos", emprestimosRoutes);
