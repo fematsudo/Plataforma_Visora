@@ -231,6 +231,12 @@ export async function reenviarEmailUsuarioAdmin(adminId, usuarioId, tipoForcado 
     };
   });
 
+  console.log('[DEBUG LINK - adminGestaoService.usuario]', {
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    acao: preparado.acao,
+    payload: preparado.payload,
+  });
+
   if (preparado.acao === 'recuperacao_senha') {
     await enviarEmailRecuperacaoSenha(preparado.payload);
     return { mensagem: 'E-mail de recuperação de senha reenviado com sucesso.' };
@@ -421,6 +427,11 @@ export async function reenviarEmailAssinaturaAdmin(adminId, assinaturaId) {
       nomeUsuario,
       linkAtivacao: `${base}/areapublica_pagina_ativar_conta?token=${token}`,
     };
+  });
+
+  console.log('[DEBUG LINK - adminGestaoService.assinatura]', {
+    FRONTEND_URL: process.env.FRONTEND_URL,
+    linkAtivacao: preparado.linkAtivacao,
   });
 
   await enviarCredenciais(preparado);
