@@ -62,7 +62,20 @@ const transacao = async (fn) => {
 
 function urlBaseFrontend() {
   const bruto = process.env.FRONTEND_URL || 'http://localhost:3000';
-  return String(bruto).split(',')[0].trim().replace(/\/+$/, '');
+  const lista = String(bruto)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  const httpsUrl = lista.find((item) => item.startsWith('https://'));
+  if (httpsUrl) return httpsUrl.replace(/\/+$/, '');
+
+  const naoLocal = lista.find(
+    (item) => !item.includes('localhost') && !item.includes('127.0.0.1')
+  );
+  if (naoLocal) return naoLocal.replace(/\/+$/, '');
+
+  return (lista[0] || 'http://localhost:3000').replace(/\/+$/, '');
 }
 
 async function obterOuGerarNomeUsuario(db, usuario) {
