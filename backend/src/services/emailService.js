@@ -42,17 +42,51 @@ function obterTransporter() {
 function escaparHTML(valor = "") {
   return String(valor).replace(/[&<>"']/g, (caractere) => {
     const caracteres = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
+      "&": "&",
+      "<": "<",
+      ">": ">",
+      '"': """,
+      "'": "'",
     };
 
     return caracteres[caractere];
   });
 }
 
+function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
+  if (!linkOuListaUrls) {
+    throw new Error("Link de redirecionamento não informado.");
+  }
+
+  // Se vier uma lista separada por vírgula (ex.: FRONTEND_URL com várias origens), usa apenas a primeira
+  const primeiraParte = String(linkOuListaUrls).split(",")[0].trim();
+
+  if (!primeiraParte) {
+    throw new Error("URL base do link inválida.");
+  }
+
+  let url;
+
+  if (primeiraParte.startsWith("http://") || primeiraParte.startsWith("https://")) {
+    url = new URL(primeiraParte);
+
+    if (caminhoPadrao && (!url.pathname || url.pathname === "/")) {
+      url.pathname = caminhoPadrao;
+    }
+  } else {
+    const baseLimpa = primeiraParte.replace(/\/+$/, "");
+    const caminhoLimpo = caminhoPadrao
+      ? `/${String(caminhoPadrao).replace(/^\/+/, "")}`
+      : "";
+    url = new URL(`${baseLimpa}${caminhoLimpo}`);
+  }
+
+  if (url.protocol !== "https:" && url.hostname !== "localhost") {
+    throw new Error("O link precisa utilizar HTTPS.");
+  }
+
+  return url;
+}
 
 export async function enviarCredenciais({
   para,
@@ -66,12 +100,7 @@ export async function enviarCredenciais({
     );
   }
 
-  const url = new URL(linkAtivacao);
-
-  if (url.protocol !== "https:" && url.hostname !== "localhost") {
-    throw new Error("O link de ativação precisa utilizar HTTPS.");
-  }
-
+  const url = normalizarLinkSeguro(linkAtivacao, "/areapublica_pagina_ativar_conta");
   const transport = obterTransporter();
 
   const nomeSeguro = escaparHTML(nome);
@@ -240,12 +269,7 @@ export async function enviarEmailRecuperacaoSenha({
     );
   }
 
-  const url = new URL(linkRecuperacao);
-
-  if (url.protocol !== "https:" && url.hostname !== "localhost") {
-    throw new Error("O link de recuperação precisa utilizar HTTPS.");
-  }
-
+  const url = normalizarLinkSeguro(linkRecuperacao);
   const transport = obterTransporter();
 
   const nomeSeguro = escaparHTML(nome);
@@ -257,6 +281,10 @@ export async function enviarEmailRecuperacaoSenha({
     `Olá, ${nome}!`,
     "",
     "Recebemos uma solicitação para redefinir a senha da sua conta na Visora.",
+    "",
+    "Acesse o link abaixo para criar uma nova senha:",
+    "",
+    url.toString(),
     "",
     "Este link é válido por 1 hora.",
     "Se você não solicitou a redefinição, pode ignorar este e-mail com segurança. Sua senha não será alterada.",
@@ -381,7 +409,6 @@ export async function enviarEmailRecuperacaoSenha({
   };
 }
 
-
 export async function enviarEmailRecuperacaoUsuario({
   para,
   nome,
@@ -400,8 +427,6 @@ export async function enviarEmailRecuperacaoUsuario({
 
   const assunto = "Recuperação de Usuário | Visora";
 
-  
-
   const texto = [
     `Olá, ${nome}!`,
     "",
@@ -416,7 +441,6 @@ export async function enviarEmailRecuperacaoUsuario({
     "Atenciosamente,",
     "Equipe Visora",
   ].join("\n");
-
 
   const html = `
     <!DOCTYPE html>
@@ -458,7 +482,6 @@ export async function enviarEmailRecuperacaoUsuario({
                   overflow:hidden;
                 "
               >
-                <!-- LOGO -->
                 <tr>
                   <td style="
                     padding:28px 32px;
@@ -479,7 +502,6 @@ export async function enviarEmailRecuperacaoUsuario({
                   </td>
                 </tr>
 
-                <!-- CONTEÚDO -->
                 <tr>
                   <td style="padding:36px 32px;">
 
@@ -563,7 +585,6 @@ export async function enviarEmailRecuperacaoUsuario({
                   </td>
                 </tr>
 
-                <!-- RODAPÉ -->
                 <tr>
                   <td style="
                     background-color:#F2F2F2;
