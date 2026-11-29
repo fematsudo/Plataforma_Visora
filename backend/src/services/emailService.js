@@ -93,6 +93,25 @@ function escaparHTML(valor = "") {
   });
 }
 
+function resolverUrlFrontendProd() {
+  if (!process.env.FRONTEND_URL) return "";
+
+  const lista = String(process.env.FRONTEND_URL)
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  const httpsUrl = lista.find((item) => item.startsWith("https://"));
+  if (httpsUrl) return httpsUrl.replace(/\/+$/, "");
+
+  const naoLocal = lista.find(
+    (item) => !item.includes("localhost") && !item.includes("127.0.0.1")
+  );
+  if (naoLocal) return naoLocal.replace(/\/+$/, "");
+
+  return (lista[0] || "").replace(/\/+$/, "");
+}
+
 function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
   if (!linkOuListaUrls) {
     throw new Error("Link de redirecionamento não informado.");
@@ -103,9 +122,7 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
     throw new Error("URL base do link inválida.");
   }
 
-  const frontendEnv = process.env.FRONTEND_URL
-    ? String(process.env.FRONTEND_URL).split(",")[0].trim().replace(/\/+$/, "")
-    : "";
+  const frontendProd = resolverUrlFrontendProd();
 
   let url;
 
@@ -116,10 +133,10 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
     url = new URL(primeiraParte);
 
     if (
-      frontendEnv &&
+      frontendProd &&
       (url.hostname === "localhost" || url.hostname === "127.0.0.1")
     ) {
-      const baseProd = new URL(frontendEnv);
+      const baseProd = new URL(frontendProd);
       url.protocol = baseProd.protocol;
       url.host = baseProd.host;
     }
@@ -128,7 +145,7 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
       url.pathname = caminhoPadrao;
     }
   } else {
-    const baseLimpa = (frontendEnv || primeiraParte).replace(/\/+$/, "");
+    const baseLimpa = (frontendProd || primeiraParte).replace(/\/+$/, "");
     const caminhoLimpo = primeiraParte.startsWith("/")
       ? primeiraParte
       : caminhoPadrao
