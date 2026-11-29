@@ -41,15 +41,20 @@ function obterTransporter() {
 
 function escaparHTML(valor = "") {
   return String(valor).replace(/[&<>"']/g, (caractere) => {
-    const caracteres = {
-      "&": "&",
-      "<": "<",
-      ">": ">",
-      '"': '\"',
-      "'": "'",
-    };
-
-    return caracteres[caractere];
+    switch (caractere) {
+      case "&":
+        return "&";
+      case "<":
+        return "<";
+      case ">":
+        return ">";
+      case '"':
+        return """;
+      case "'":
+        return "'";
+      default:
+        return caractere;
+    }
   });
 }
 
@@ -58,7 +63,6 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
     throw new Error("Link de redirecionamento não informado.");
   }
 
-  // Se vier uma lista separada por vírgula (ex.: FRONTEND_URL com várias origens), usa apenas a primeira
   const primeiraParte = String(linkOuListaUrls).split(",")[0].trim();
 
   if (!primeiraParte) {
