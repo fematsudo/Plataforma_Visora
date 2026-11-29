@@ -137,7 +137,6 @@ function MensagemFormatada({ conteudo }) {
 
 export default function PlataformaPaginaPrevisao() {
   
-  ESTADOS
   
 
   const [mensagem, setMensagem] = useState("");
@@ -398,7 +397,7 @@ export default function PlataformaPaginaPrevisao() {
   }
 
   
-  CONTROLES
+
   
 
   const bloqueado =
@@ -407,7 +406,7 @@ export default function PlataformaPaginaPrevisao() {
     carregandoHistorico;
 
   
-  INTERFACE
+
   
 
 if (carregandoPerfil || !token) {
