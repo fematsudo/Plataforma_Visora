@@ -836,8 +836,7 @@ export default function PaginaEquipe() {
       );
     });
 
-  
-  CONTADORES
+
   
 
   const totalMembros =
