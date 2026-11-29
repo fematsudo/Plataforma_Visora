@@ -5,22 +5,24 @@ import { autenticarAdministrador } from '../middlewares/adminMiddleware.js';
 
 import * as gestao from '../controllers/adminGestaoController.js';
 
-const router=Router();
+const router = Router();
 
-router.post('/login',loginAdmin);
+router.post('/login', loginAdmin);
 router.use(autenticarAdministrador);
-router.get('/perfil',perfilAdmin);
-router.get('/dashboard',obterDashboardAdmin);
-router.get('/usuarios',gestao.listarUsuariosAdmin);
-router.patch('/usuarios/:id',gestao.editarUsuarioAdmin);
-router.patch('/usuarios/:id/status',gestao.mudarStatusUsuarioAdmin);
-router.delete('/usuarios/:id',gestao.excluirUsuarioAdmin);
-router.get('/empresas',gestao.listarEmpresasAdmin);
-router.patch('/empresas/:id',gestao.editarEmpresaAdmin);
-router.patch('/empresas/:id/status',gestao.mudarStatusEmpresaAdmin);
-router.get('/assinaturas',gestao.listarAssinaturasAdmin);
-router.patch('/assinaturas/:id/cancelar',gestao.cancelarAssinaturaAdmin);
-router.get('/pagamentos',gestao.listarPagamentosAdmin);
-router.get('/logs',gestao.listarLogsAdmin);
+router.get('/perfil', perfilAdmin);
+router.get('/dashboard', obterDashboardAdmin);
+router.get('/usuarios', gestao.listarUsuariosAdmin);
+router.patch('/usuarios/:id', gestao.editarUsuarioAdmin);
+router.patch('/usuarios/:id/status', gestao.mudarStatusUsuarioAdmin);
+router.post('/usuarios/:id/reenviar-email', gestao.reenviarEmailUsuarioAdmin);
+router.delete('/usuarios/:id', gestao.excluirUsuarioAdmin);
+router.get('/empresas', gestao.listarEmpresasAdmin);
+router.patch('/empresas/:id', gestao.editarEmpresaAdmin);
+router.patch('/empresas/:id/status', gestao.mudarStatusEmpresaAdmin);
+router.get('/assinaturas', gestao.listarAssinaturasAdmin);
+router.patch('/assinaturas/:id/cancelar', gestao.cancelarAssinaturaAdmin);
+router.post('/assinaturas/:id/reenviar-email', gestao.reenviarEmailAssinaturaAdmin);
+router.get('/pagamentos', gestao.listarPagamentosAdmin);
+router.get('/logs', gestao.listarLogsAdmin);
 
 export default router;
