@@ -44,10 +44,6 @@ function Conteudo() {
   const [copiado, setCopiado] = useState("");
   const [salvou, setSalvou] = useState(false);
 
-  
-  GERAR NOVA SENHA
-  
-
   async function gerarSenha() {
     if (carregando || credenciais) return;
 
@@ -71,7 +67,6 @@ function Conteudo() {
         );
       }
 
-      O backend retorna "novaSenha".
       const senhaGerada = dados?.novaSenha;
 
       if (
@@ -102,9 +97,6 @@ function Conteudo() {
     }
   }
 
-  
-  COPIAR CREDENCIAIS
-  
 
   async function copiarTexto(texto, campo) {
     if (!texto) return;
@@ -127,9 +119,6 @@ function Conteudo() {
     }
   }
 
-  
-  INTERFACE
-  
 
   return (
     <>
