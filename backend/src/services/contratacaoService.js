@@ -14,9 +14,6 @@ function traduzirErro(error) {
 
   console.error("Erro de duplicidade:", msg);
 
-  
-  CPF / CNPJ
-  
   if (msg.includes("documento_identificacao")) {
     return new AppError(
       "Este CPF/CNPJ já está cadastrado.",
@@ -25,8 +22,6 @@ function traduzirErro(error) {
     );
   }
 
-
-  
   if (msg.includes("usuarios.email") || msg.includes("email_usuario")) {
     return new AppError(
       "Este e-mail pessoal já está cadastrado.",
@@ -35,8 +30,6 @@ function traduzirErro(error) {
     );
   }
 
-
-  
   if (msg.includes("email_empresa")) {
     return new AppError(
       "Este e-mail empresarial já está cadastrado.",
@@ -45,7 +38,6 @@ function traduzirErro(error) {
     );
   }
 
-  
   if (msg.includes("telefone_usuario")) {
     return new AppError(
       "Este telefone pessoal já está cadastrado.",
@@ -54,8 +46,6 @@ function traduzirErro(error) {
     );
   }
 
-
-  
   if (msg.includes("telefone_empresa")) {
     return new AppError(
       "Este telefone empresarial já está cadastrado.",
@@ -72,7 +62,6 @@ function traduzirErro(error) {
     );
   }
 
-  
   if (msg.includes("email")) {
     return new AppError(
       "Este e-mail já está cadastrado.",
@@ -81,7 +70,6 @@ function traduzirErro(error) {
     );
   }
 
-  
   return new AppError(
     "Já existe um cadastro com um dos dados informados.",
     409
@@ -245,7 +233,10 @@ export async function confirmarPagamento(codigo) {
 
     await conexao.commit();
 
-    const base = (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
+    const base = (process.env.FRONTEND_URL || "http://localhost:3000")
+      .split(",")[0]
+      .trim()
+      .replace(/\/+$/, "");
     credenciais = {
       para: c.email,
       nome: c.nome_completo,
