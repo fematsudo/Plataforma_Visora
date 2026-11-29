@@ -99,10 +99,13 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
   }
 
   const primeiraParte = String(linkOuListaUrls).split(",")[0].trim();
-
   if (!primeiraParte) {
     throw new Error("URL base do link inválida.");
   }
+
+  const frontendEnv = process.env.FRONTEND_URL
+    ? String(process.env.FRONTEND_URL).split(",")[0].trim().replace(/\/+$/, "")
+    : "";
 
   let url;
 
@@ -112,14 +115,25 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
   ) {
     url = new URL(primeiraParte);
 
+    if (
+      frontendEnv &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+    ) {
+      const baseProd = new URL(frontendEnv);
+      url.protocol = baseProd.protocol;
+      url.host = baseProd.host;
+    }
+
     if (caminhoPadrao && (!url.pathname || url.pathname === "/")) {
       url.pathname = caminhoPadrao;
     }
   } else {
-    const baseLimpa = primeiraParte.replace(/\/+$/, "");
-    const caminhoLimpo = caminhoPadrao
-      ? `/${String(caminhoPadrao).replace(/^\/+/, "")}`
-      : "";
+    const baseLimpa = (frontendEnv || primeiraParte).replace(/\/+$/, "");
+    const caminhoLimpo = primeiraParte.startsWith("/")
+      ? primeiraParte
+      : caminhoPadrao
+        ? `/${String(caminhoPadrao).replace(/^\/+/, "")}`
+        : `/${primeiraParte.replace(/^\/+/, "")}`;
     url = new URL(`${baseLimpa}${caminhoLimpo}`);
   }
 
