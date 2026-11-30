@@ -1,33 +1,4 @@
-
 import db from "../config/database.js";
-import nodemailer from "nodemailer";
-
-
-
-function criarTransportador() {
-  const porta = Number(process.env.SMTP_PORT);
-
-  if (
-    !process.env.SMTP_HOST ||
-    !porta ||
-    !process.env.SMTP_USER ||
-    !process.env.SMTP_PASSWORD ||
-    !process.env.EMAIL_FROM
-  ) {
-    throw new Error("As configurações SMTP não foram definidas corretamente.");
-  }
-
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: porta,
-    secure: porta === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
-  });
-}
-
 
 function escaparHTML(texto = "") {
   return String(texto)
@@ -38,6 +9,103 @@ function escaparHTML(texto = "") {
     .replace(/'/g, "&#039;");
 }
 
+function codificarBase64Url(valor) {
+  return Buffer.from(valor, "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function codificarAssuntoMIME(assunto) {
+  return `=?UTF-8?B?${Buffer.from(String(assunto), "utf8").toString("base64")}?=`;
+}
+
+function resolverRemetenteGmail() {
+  const origem = (process.env.EMAIL_FROM || "").trim();
+  if (!origem) {
+    throw new Error("EMAIL_FROM não foi definido para envio via Gmail API.");
+  }
+
+  const match = origem.match(/^(.*)<([^<>@]+@[^<>@]+)>$/);
+  if (match) {
+    const nome = match[1].trim().replace(/^["']|["']$/g, "") || "Visora";
+    const email = match[2].trim();
+    return {
+      nome,
+      email,
+      cabecalhoFrom: `${codificarAssuntoMIME(nome)} <${email}>`,
+    };
+  }
+
+  return {
+    nome: "Visora",
+    email: origem,
+    cabecalhoFrom: `${codificarAssuntoMIME("Visora")} <${origem}>`,
+  };
+}
+
+async function obterAccessTokenGmail() {
+  const { GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN } = process.env;
+
+  if (!GMAIL_CLIENT_ID || !GMAIL_CLIENT_SECRET || !GMAIL_REFRESH_TOKEN) {
+    throw new Error(
+      "As configurações da Gmail API (GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN) não foram definidas corretamente."
+    );
+  }
+
+  const resposta = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: GMAIL_CLIENT_ID,
+      client_secret: GMAIL_CLIENT_SECRET,
+      refresh_token: GMAIL_REFRESH_TOKEN,
+      grant_type: "refresh_token",
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const dados = await resposta.json().catch(() => ({}));
+
+  if (!resposta.ok || !dados.access_token) {
+    throw new Error(
+      `Falha ao obter access_token da Gmail API (${resposta.status}): ${dados.error_description || dados.error || "sem detalhe"}`
+    );
+  }
+
+  return dados.access_token;
+}
+
+function montarMensagemMime({ from, to, replyTo, subject, text, html }) {
+  const boundary = `visora_boundary_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+  const cabecalhos = [
+    `From: ${from}`,
+    `To: ${to}`,
+    `Reply-To: ${replyTo}`,
+    `Subject: ${codificarAssuntoMIME(subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ];
+
+  const corpo = [
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    text,
+    `--${boundary}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    html,
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+
+  return `${cabecalhos.join("\r\n")}\r\n\r\n${corpo}`;
+}
 
 export async function criarConversa(dados) {
   const conexao = await db.getConnection();
@@ -82,7 +150,6 @@ export async function criarConversa(dados) {
   }
 }
 
-
 export async function listarConversas() {
   const [resultado] = await db.execute(
     `SELECT
@@ -112,7 +179,6 @@ export async function listarConversas() {
   return resultado;
 }
 
-
 export async function buscarConversaPorId(id) {
   const [resultado] = await db.execute(
     `SELECT *
@@ -123,7 +189,6 @@ export async function buscarConversaPorId(id) {
 
   return resultado[0] || null;
 }
-
 
 export async function listarMensagens(conversaId) {
   const [resultado] = await db.execute(
@@ -136,8 +201,6 @@ export async function listarMensagens(conversaId) {
 
   return resultado;
 }
-
-
 
 export async function listarConversasPorUsuario(usuarioId) {
   const [resultado] = await db.execute(
@@ -158,8 +221,6 @@ export async function listarConversasPorUsuario(usuarioId) {
 
   return resultado;
 }
-
-
 
 export async function criarMensagemCliente(conversaId, mensagem) {
   if (!mensagem || !mensagem.trim()) {
@@ -212,11 +273,9 @@ export async function criarMensagemCliente(conversaId, mensagem) {
   }
 }
 
-
-
-
 async function enviarEmailResposta(conversa, mensagem) {
-  const transportador = criarTransportador();
+  const accessToken = await obterAccessTokenGmail();
+  const remetente = resolverRemetenteGmail();
 
   const nomeCliente = escaparHTML(
     `${conversa.nome_cliente} ${conversa.sobrenome_cliente}`
@@ -226,24 +285,9 @@ async function enviarEmailResposta(conversa, mensagem) {
   const mensagemHTML = escaparHTML(mensagem).replace(/\n/g, "<br>");
 
   const codigoConversa = `[VISORA-${conversa.id}]`;
-
   const assuntoEmail = `Re: ${codigoConversa} ${conversa.assunto}`;
 
-  const emailRemetente = process.env.SMTP_USER;
-
-  const resultado = await transportador.sendMail({
-    from: {
-      name: "Visora",
-      address: emailRemetente,
-    },
-
-    to: conversa.email,
-
-    replyTo: emailRemetente,
-
-    subject: assuntoEmail,
-
-    text: `Olá, ${conversa.nome_cliente}!
+  const textoPlain = `Olá, ${conversa.nome_cliente}!
 
 Sua solicitação está registrada sob o código ${codigoConversa}.
 
@@ -252,9 +296,9 @@ ${mensagem}
 Caso tenha outras dúvidas, basta responder diretamente a este e-mail.
 
 Atenciosamente,
-Equipe Visora`,
+Equipe Visora`;
 
-    html: `
+  const htmlCorpo = `
       <div style="
         font-family: Arial, sans-serif;
         color: #273B31;
@@ -316,17 +360,45 @@ Equipe Visora`,
         </p>
 
       </div>
-    `,
+    `;
+
+  const mimeRaw = montarMensagemMime({
+    from: remetente.cabecalhoFrom,
+    to: conversa.email,
+    replyTo: remetente.email,
+    subject: assuntoEmail,
+    text: textoPlain,
+    html: htmlCorpo,
   });
 
+  const resposta = await fetch(
+    "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        raw: codificarBase64Url(mimeRaw),
+      }),
+      signal: AbortSignal.timeout(15000),
+    }
+  );
+
+  const dadosResposta = await resposta.json().catch(() => ({}));
+
+  if (!resposta.ok) {
+    throw new Error(
+      `Falha ao enviar e-mail pela Gmail API (${resposta.status}): ${dadosResposta.error?.message || "sem detalhe"}`
+    );
+  }
+
   return {
-    messageId: resultado.messageId,
+    messageId: dadosResposta.id,
     codigoConversa,
   };
 }
-
-
-
 
 export async function responderConversa(conversaId, mensagem) {
   const texto = typeof mensagem === "string"
@@ -355,7 +427,6 @@ export async function responderConversa(conversaId, mensagem) {
     );
   }
 
-
   const [resultado] = await db.execute(
     `INSERT INTO mensagens
       (conversa_id, autor, mensagem, email_enviado)
@@ -373,9 +444,7 @@ export async function responderConversa(conversaId, mensagem) {
   );
 
   try {
-
     await enviarEmailResposta(conversa, texto);
-
 
     await db.execute(
       `UPDATE mensagens
@@ -384,7 +453,6 @@ export async function responderConversa(conversaId, mensagem) {
        WHERE id = ?`,
       [mensagemId]
     );
-
 
     await db.execute(
       `UPDATE conversas
@@ -399,7 +467,6 @@ export async function responderConversa(conversaId, mensagem) {
       emailEnviado: true,
       mensagem: "Resposta enviada ao e-mail do cliente.",
     };
-
   } catch (erro) {
     console.error("Erro ao enviar e-mail:", erro);
 
@@ -411,8 +478,6 @@ export async function responderConversa(conversaId, mensagem) {
     };
   }
 }
-
-
 
 export async function atualizarStatus(conversaId, status) {
   const statusPermitidos = [
