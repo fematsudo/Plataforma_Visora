@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
+import fs from "node:fs/promises";
 import path from "node:path";
 import bcrypt from "bcryptjs";
-import nodemailer from "nodemailer";
+import { google } from "googleapis";
 
 import { pool } from "../config/database.js";
 import { AppError } from "../utils/AppError.js";
@@ -29,39 +29,165 @@ function hashToken(token) {
 }
 
 function escaparHtml(valor) {
-  return String(valor)
-    .split("&").join("&")
-    .split("<").join("<")
-    .split(">").join(">");
+  return String(valor).replace(/[&<>"']/g, (caractere) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[caractere]));
 }
 
-function criarTransportador() {
-  const porta = Number(process.env.SMTP_PORT || 587);
+function criarClienteGmail() {
+  const {
+    GMAIL_CLIENT_ID,
+    GMAIL_CLIENT_SECRET,
+    GMAIL_REDIRECT_URI,
+    GMAIL_REFRESH_TOKEN,
+    EMAIL_FROM,
+  } = process.env;
 
   if (
-    !process.env.SMTP_HOST ||
-    !process.env.SMTP_USER ||
-    !process.env.SMTP_PASSWORD ||
-    !process.env.EMAIL_FROM
+    !GMAIL_CLIENT_ID ||
+    !GMAIL_CLIENT_SECRET ||
+    !GMAIL_REDIRECT_URI ||
+    !GMAIL_REFRESH_TOKEN ||
+    !EMAIL_FROM
   ) {
     throw new AppError(
-      "O envio de e-mails não está configurado.",
+      "O envio de e-mails via Gmail API não está configurado.",
       500
     );
   }
 
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: porta,
-    secure: porta === 465,
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASSWORD,
-    },
+  const oauth2Client = new google.auth.OAuth2(
+    GMAIL_CLIENT_ID,
+    GMAIL_CLIENT_SECRET,
+    GMAIL_REDIRECT_URI
+  );
+
+  oauth2Client.setCredentials({
+    refresh_token: GMAIL_REFRESH_TOKEN,
   });
+
+  return google.gmail({ version: "v1", auth: oauth2Client });
+}
+
+function codificarBase64Url(textoOuBuffer) {
+  return Buffer.from(textoOuBuffer)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+async function montarMensagemMime({
+  de,
+  para,
+  assunto,
+  texto,
+  html,
+  attachments = [],
+}) {
+  const assuntoCodificado = `=?UTF-8?B?${Buffer.from(
+    assunto,
+    "utf8"
+  ).toString("base64")}?=`;
+
+  const cabecalhosBase = [
+    `From: ${de}`,
+    `To: ${para}`,
+    `Subject: ${assuntoCodificado}`,
+    "MIME-Version: 1.0",
+  ];
+
+  const boundaryAlt = `alt_${crypto.randomUUID()}`;
+  const parteTexto = [
+    `--${boundaryAlt}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    texto,
+  ].join("\r\n");
+
+  const parteHtml = [
+    `--${boundaryAlt}`,
+    'Content-Type: text/html; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    html,
+  ].join("\r\n");
+
+  const corpoAlternativo = [
+    parteTexto,
+    parteHtml,
+    `--${boundaryAlt}--`,
+  ].join("\r\n");
+
+  if (!attachments.length) {
+    return [
+      ...cabecalhosBase,
+      `Content-Type: multipart/alternative; boundary="${boundaryAlt}"`,
+      "",
+      corpoAlternativo,
+    ].join("\r\n");
+  }
+
+  const boundaryRel = `rel_${crypto.randomUUID()}`;
+  const partesAnexos = [];
+
+  for (const anexo of attachments) {
+    let conteudoBase64 = "";
+
+    try {
+      conteudoBase64 = anexo.path
+        ? (await fs.readFile(anexo.path)).toString("base64")
+        : Buffer.from(anexo.content || "").toString("base64");
+    } catch (erroAnexo) {
+      console.warn(
+        `Aviso: anexo '${anexo.filename || anexo.path}' não encontrado, seguindo sem ele:`,
+        erroAnexo.message
+      );
+      continue;
+    }
+
+    const linhasAnexo = [
+      `--${boundaryRel}`,
+      `Content-Type: image/png; name="${anexo.filename || "anexo.png"}"`,
+      "Content-Transfer-Encoding: base64",
+      `Content-Disposition: ${anexo.contentDisposition || "inline"}; filename="${
+        anexo.filename || "anexo.png"
+      }"`,
+    ];
+
+    if (anexo.cid) {
+      linhasAnexo.push(`Content-ID: <${anexo.cid}>`);
+    }
+
+    linhasAnexo.push("", conteudoBase64);
+    partesAnexos.push(linhasAnexo.join("\r\n"));
+  }
+
+  if (!partesAnexos.length) {
+    return [
+      ...cabecalhosBase,
+      `Content-Type: multipart/alternative; boundary="${boundaryAlt}"`,
+      "",
+      corpoAlternativo,
+    ].join("\r\n");
+  }
+
+  return [
+    ...cabecalhosBase,
+    `Content-Type: multipart/related; boundary="${boundaryRel}"`,
+    "",
+    `--${boundaryRel}`,
+    `Content-Type: multipart/alternative; boundary="${boundaryAlt}"`,
+    "",
+    corpoAlternativo,
+    ...partesAnexos,
+    `--${boundaryRel}--`,
+  ].join("\r\n");
 }
 
 async function enviarEmail({
@@ -71,26 +197,27 @@ async function enviarEmail({
   texto,
   attachments = [],
 }) {
-  await criarTransportador().sendMail({
-    from: process.env.EMAIL_FROM,
-    to: para,
-    subject: assunto,
-    text: texto,
+  const gmail = criarClienteGmail();
+  const mensagemMime = await montarMensagemMime({
+    de: process.env.EMAIL_FROM,
+    para,
+    assunto,
+    texto,
     html,
     attachments,
+  });
+
+  await gmail.users.messages.send({
+    userId: "me",
+    requestBody: {
+      raw: codificarBase64Url(mensagemMime),
+    },
   });
 }
 
 function criarEmailConvite({ empresa, url }) {
   const empresaSegura = escaparHtml(empresa);
   const urlSegura = escaparHtml(url);
-  const caminhoLogo = path.join(
-    process.cwd(),
-    "src",
-    "assets",
-    "logo_horizontal_lightmode.png"
-  );
-  const temLogo = fs.existsSync(caminhoLogo);
 
   const texto = [
     "Você recebeu um convite!",
@@ -114,21 +241,6 @@ function criarEmailConvite({ empresa, url }) {
     "Equipe Visora",
   ].join("\n");
 
-  const blocoLogo = temLogo
-    ? `<img
-        src="cid:logo-visora"
-        alt="Visora"
-        width="380"
-        style="
-          display:block;
-          width:100%;
-          max-width:380px;
-          height:auto;
-          margin:0 auto;
-        "
-      />`
-    : `<strong style="font-size:22px;color:#273B31;">Visora</strong>`;
-
   const html = `
     <!DOCTYPE html>
     <html lang="pt-BR">
@@ -148,6 +260,7 @@ function criarEmailConvite({ empresa, url }) {
         font-family:Arial,Helvetica,sans-serif;
         color:#273B31;
       ">
+
         <table
           role="presentation"
           width="100%"
@@ -160,6 +273,7 @@ function criarEmailConvite({ empresa, url }) {
         >
           <tr>
             <td align="center">
+
               <table
                 role="presentation"
                 width="100%"
@@ -172,13 +286,28 @@ function criarEmailConvite({ empresa, url }) {
                   overflow:hidden;
                 "
               >
+
+                <!-- LOGO -->
                 <tr>
                   <td style="
                     background-color:#FFFFFF;
                     padding:28px 32px;
                     text-align:center;
                   ">
-                    ${blocoLogo}
+
+                    <img
+                      src="cid:logo-visora"
+                      alt="Visora"
+                      width="380"
+                      style="
+                        display:block;
+                        width:100%;
+                        max-width:380px;
+                        height:auto;
+                        margin:0 auto;
+                      "
+                    />
+
                     <p style="
                       margin:12px 0 0;
                       color:#526456;
@@ -186,11 +315,14 @@ function criarEmailConvite({ empresa, url }) {
                     ">
                       Gestão inteligente para sua empresa
                     </p>
+
                   </td>
                 </tr>
 
+                <!-- CONTEÚDO -->
                 <tr>
                   <td style="padding:36px 32px;">
+
                     <h2 style="
                       margin:0 0 20px;
                       font-size:22px;
@@ -221,6 +353,7 @@ function criarEmailConvite({ empresa, url }) {
                       e sua senha de acesso.
                     </p>
 
+                    <!-- BOTÃO -->
                     <table
                       role="presentation"
                       cellspacing="0"
@@ -294,15 +427,18 @@ function criarEmailConvite({ empresa, url }) {
                       Atenciosamente,<br />
                       <strong>Equipe Visora</strong>
                     </p>
+
                   </td>
                 </tr>
 
+                <!-- RODAPÉ -->
                 <tr>
                   <td style="
                     background-color:#F2F2F2;
                     padding:20px 32px;
                     text-align:center;
                   ">
+
                     <p style="
                       font-size:12px;
                       line-height:1.6;
@@ -322,12 +458,15 @@ function criarEmailConvite({ empresa, url }) {
                       © ${new Date().getFullYear()} Visora.
                       Todos os direitos reservados.
                     </p>
+
                   </td>
                 </tr>
+
               </table>
             </td>
           </tr>
         </table>
+
       </body>
     </html>
   `;
@@ -335,56 +474,26 @@ function criarEmailConvite({ empresa, url }) {
   return {
     texto,
     html,
-    attachments: temLogo
-      ? [
-          {
-            filename: "logo_horizontal_lightmode.png",
-            path: caminhoLogo,
-            cid: "logo-visora",
-            contentDisposition: "inline",
-          },
-        ]
-      : [],
+    attachments: [
+      {
+        filename: "logo_horizontal_lightmode.png",
+        path: path.join(
+          process.cwd(),
+          "src",
+          "assets",
+          "logo_horizontal_lightmode.png"
+        ),
+        cid: "logo-visora",
+        contentDisposition: "inline",
+      },
+    ],
   };
 }
 
-async function obterEmpresaDaEquipe(conexao, usuarioId, empresaId = null) {
-  const idEmpresa = empresaId ? Number(empresaId) : null;
-
-  if (idEmpresa && (!Number.isSafeInteger(idEmpresa) || idEmpresa <= 0)) {
-    throw new AppError("Identificador da empresa inválido.", 400);
-  }
-
-  const params = idEmpresa ? [usuarioId, idEmpresa] : [usuarioId];
-  const filtroEmpresa = idEmpresa ? "AND e.id = ?" : "";
-
-  const [linhas] = await conexao.execute(
-    `SELECT
-       e.id,
-       e.razao_social,
-       ue.perfil_acesso
-     FROM usuario_empresa ue
-     JOIN empresas e
-       ON e.id = ue.empresa_id
-     JOIN usuarios u
-       ON u.id = ue.usuario_id
-     WHERE ue.usuario_id = ?
-       ${filtroEmpresa}
-       AND e.status = 'ativa'
-       AND u.status_conta = 'ativo'
-     ORDER BY ue.vinculado_em ASC
-     LIMIT 1`,
-    params
-  );
-
-  if (!linhas.length) {
-    throw new AppError("Empresa não encontrada ou sem acesso.", 403);
-  }
-
-  return linhas[0];
-}
-
-async function obterEmpresaDoProprietario(conexao, proprietarioId) {
+async function obterEmpresaDoProprietario(
+  conexao,
+  proprietarioId
+) {
   const [linhas] = await conexao.execute(
     `SELECT
        e.id,
@@ -427,11 +536,20 @@ async function registrarAtividadeEquipe(
        descricao
      )
      VALUES (?, ?, ?, 'equipe', ?, ?)`,
-    [empresaId, usuarioId, acao, entidadeId, descricao]
+    [
+      empresaId,
+      usuarioId,
+      acao,
+      entidadeId,
+      descricao,
+    ]
   );
 }
 
-async function buscarUltimaAtividadeEquipe(conexao, empresaId) {
+async function buscarUltimaAtividadeEquipe(
+  conexao,
+  empresaId
+) {
   const [atividades] = await conexao.execute(
     `SELECT
        l.id,
@@ -562,10 +680,11 @@ export async function listarMembrosEquipe(usuarioId, empresaId = null) {
       [empresa.id]
     );
 
-    const ultimaAtividade = await buscarUltimaAtividadeEquipe(
-      conexao,
-      empresa.id
-    );
+    const ultimaAtividade =
+      await buscarUltimaAtividadeEquipe(
+        conexao,
+        empresa.id
+      );
 
     return {
       empresa: {
@@ -581,7 +700,10 @@ export async function listarMembrosEquipe(usuarioId, empresaId = null) {
   }
 }
 
-export async function convidarColaborador(proprietarioId, email) {
+export async function convidarColaborador(
+  proprietarioId,
+  email
+) {
   const emailNormalizado = String(email || "")
     .trim()
     .toLowerCase();
@@ -590,7 +712,10 @@ export async function convidarColaborador(proprietarioId, email) {
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalizado) ||
     emailNormalizado.length > 100
   ) {
-    throw new AppError("Informe um e-mail válido.", 400);
+    throw new AppError(
+      "Informe um e-mail válido.",
+      400
+    );
   }
 
   const conexao = await pool.getConnection();
@@ -602,7 +727,10 @@ export async function convidarColaborador(proprietarioId, email) {
   try {
     await conexao.beginTransaction();
 
-    empresa = await obterEmpresaDoProprietario(conexao, proprietarioId);
+    empresa = await obterEmpresaDoProprietario(
+      conexao,
+      proprietarioId
+    );
 
     const [existentes] = await conexao.execute(
       `SELECT u.id
@@ -616,7 +744,10 @@ export async function convidarColaborador(proprietarioId, email) {
     );
 
     if (existentes.length) {
-      throw new AppError("Este e-mail já pertence à equipe.", 409);
+      throw new AppError(
+        "Este e-mail já pertence à equipe.",
+        409
+      );
     }
 
     const [pendentes] = await conexao.execute(
@@ -654,7 +785,12 @@ export async function convidarColaborador(proprietarioId, email) {
          'pendente',
          DATE_ADD(NOW(), INTERVAL 48 HOUR)
        )`,
-      [empresa.id, proprietarioId, emailNormalizado, hashToken(token)]
+      [
+        empresa.id,
+        proprietarioId,
+        emailNormalizado,
+        hashToken(token),
+      ]
     );
 
     conviteId = resultado.insertId;
@@ -671,8 +807,6 @@ export async function convidarColaborador(proprietarioId, email) {
     `${FRONTEND_URL}/plataforma_ativar_convite?token=` +
     encodeURIComponent(token);
 
-  let emailEnviado = false;
-
   try {
     const emailConvite = criarEmailConvite({
       empresa: empresa.razao_social,
@@ -681,15 +815,34 @@ export async function convidarColaborador(proprietarioId, email) {
 
     await enviarEmail({
       para: emailNormalizado,
-      assunto: `Convite para a equipe ${empresa.razao_social} | Visora`,
+      assunto:
+        `Convite para a equipe ${empresa.razao_social} | Visora`,
       texto: emailConvite.texto,
       html: emailConvite.html,
       attachments: emailConvite.attachments,
     });
-
-    emailEnviado = true;
   } catch (erro) {
-    console.error("[equipe] Falha ao enviar e-mail de convite:", erro);
+    console.error("Falha ao enviar e-mail de convite via Gmail API:", erro);
+
+    try {
+      await pool.execute(
+        `UPDATE convites_equipe
+         SET status_convite = 'cancelado'
+         WHERE id = ?
+           AND status_convite = 'pendente'`,
+        [conviteId]
+      );
+    } catch (erroBanco) {
+      console.error(
+        "Erro ao cancelar convite após falha no e-mail:",
+        erroBanco
+      );
+    }
+
+    throw new AppError(
+      "Não foi possível enviar o convite por e-mail. Tente novamente.",
+      502
+    );
   }
 
   try {
@@ -698,27 +851,32 @@ export async function convidarColaborador(proprietarioId, email) {
       usuarioId: proprietarioId,
       acao: "criacao",
       entidadeId: conviteId,
-      descricao: `Enviou um convite para ${emailNormalizado}`,
+      descricao:
+        `Enviou um convite para ${emailNormalizado}`,
     });
   } catch (erro) {
-    console.error("Erro ao registrar atividade do convite:", erro);
+    console.error(
+      "Erro ao registrar atividade do convite:",
+      erro
+    );
   }
 
   return {
-    sucesso: true,
-    mensagem: emailEnviado
-      ? "Convite enviado com sucesso."
-      : "Convite gerado! (Envio de e-mail indisponível no servidor; use o link de ativação).",
+    mensagem: "Convite enviado com sucesso.",
     conviteId,
     email: emailNormalizado,
-    emailEnviado,
-    linkAtivacao: url,
   };
 }
 
 export async function consultarConvite(token) {
-  if (!token || !/^[a-f0-9]{64}$/i.test(String(token))) {
-    throw new AppError("Convite inválido.", 400);
+  if (
+    !token ||
+    !/^[a-f0-9]{64}$/i.test(String(token))
+  ) {
+    throw new AppError(
+      "Convite inválido.",
+      400
+    );
   }
 
   const [linhas] = await pool.execute(
@@ -738,7 +896,10 @@ export async function consultarConvite(token) {
   );
 
   if (!linhas.length) {
-    throw new AppError("Convite inválido ou expirado.", 410);
+    throw new AppError(
+      "Convite inválido ou expirado.",
+      410
+    );
   }
 
   return {
@@ -748,15 +909,27 @@ export async function consultarConvite(token) {
   };
 }
 
-export async function ativarConvite(token, nomeCompleto) {
+export async function ativarConvite(
+  token,
+  nomeCompleto
+) {
   const nome = String(nomeCompleto || "").trim();
 
   if (nome.length < 3 || nome.length > 100) {
-    throw new AppError("Informe seu nome completo.", 400);
+    throw new AppError(
+      "Informe seu nome completo.",
+      400
+    );
   }
 
-  if (!token || !/^[a-f0-9]{64}$/i.test(String(token))) {
-    throw new AppError("Convite inválido.", 400);
+  if (
+    !token ||
+    !/^[a-f0-9]{64}$/i.test(String(token))
+  ) {
+    throw new AppError(
+      "Convite inválido.",
+      400
+    );
   }
 
   const conexao = await pool.getConnection();
@@ -783,7 +956,10 @@ export async function ativarConvite(token, nomeCompleto) {
     );
 
     if (!convites.length) {
-      throw new AppError("Convite inválido ou expirado.", 410);
+      throw new AppError(
+        "Convite inválido ou expirado.",
+        410
+      );
     }
 
     const convite = convites[0];
@@ -812,16 +988,28 @@ export async function ativarConvite(token, nomeCompleto) {
       );
 
       if (vinculos.length) {
-        throw new AppError("Você já faz parte desta empresa.", 409);
+        throw new AppError(
+          "Você já faz parte desta empresa.",
+          409
+        );
       }
     } else {
-      senhaGerada = gerarSenha(10, convite.empresa_id);
-      const senhaHash = await bcrypt.hash(senhaGerada, 12);
-      usuarioGerado = await gerarNomeUsuarioUnico(
-        conexao,
-        nome,
+      senhaGerada = gerarSenha(
+        10,
         convite.empresa_id
       );
+
+      const senhaHash = await bcrypt.hash(
+        senhaGerada,
+        12
+      );
+
+      usuarioGerado =
+        await gerarNomeUsuarioUnico(
+          conexao,
+          nome,
+          convite.empresa_id
+        );
 
       const [resultado] = await conexao.execute(
         `INSERT INTO usuarios (
@@ -832,7 +1020,12 @@ export async function ativarConvite(token, nomeCompleto) {
            status_conta
          )
          VALUES (?, ?, ?, ?, 'ativo')`,
-        [nome, email, usuarioGerado, senhaHash]
+        [
+          nome,
+          email,
+          usuarioGerado,
+          senhaHash,
+        ]
       );
 
       usuarioId = resultado.insertId;
@@ -862,7 +1055,8 @@ export async function ativarConvite(token, nomeCompleto) {
       usuarioId,
       acao: "criacao",
       entidadeId: usuarioId,
-      descricao: "Entrou para a equipe como colaborador",
+      descricao:
+        "Entrou para a equipe como colaborador",
     });
 
     await conexao.commit();
@@ -896,13 +1090,19 @@ export async function ativarConvite(token, nomeCompleto) {
   };
 }
 
-export async function cancelarConvite(proprietarioId, conviteId) {
+export async function cancelarConvite(
+  proprietarioId,
+  conviteId
+) {
   const conexao = await pool.getConnection();
 
   try {
     await conexao.beginTransaction();
 
-    const empresa = await obterEmpresaDoProprietario(conexao, proprietarioId);
+    const empresa = await obterEmpresaDoProprietario(
+      conexao,
+      proprietarioId
+    );
 
     const [convites] = await conexao.execute(
       `SELECT email_convidado
@@ -916,10 +1116,14 @@ export async function cancelarConvite(proprietarioId, conviteId) {
     );
 
     if (!convites.length) {
-      throw new AppError("Convite pendente não encontrado.", 404);
+      throw new AppError(
+        "Convite pendente não encontrado.",
+        404
+      );
     }
 
-    const emailConvidado = convites[0].email_convidado;
+    const emailConvidado =
+      convites[0].email_convidado;
 
     await conexao.execute(
       `UPDATE convites_equipe
@@ -935,7 +1139,8 @@ export async function cancelarConvite(proprietarioId, conviteId) {
       usuarioId: proprietarioId,
       acao: "exclusao",
       entidadeId: Number(conviteId),
-      descricao: `Cancelou o convite para ${emailConvidado}`,
+      descricao:
+        `Cancelou o convite para ${emailConvidado}`,
     });
 
     await conexao.commit();
@@ -951,13 +1156,19 @@ export async function cancelarConvite(proprietarioId, conviteId) {
   }
 }
 
-export async function removerColaborador(proprietarioId, usuarioId) {
+export async function removerColaborador(
+  proprietarioId,
+  usuarioId
+) {
   const conexao = await pool.getConnection();
 
   try {
     await conexao.beginTransaction();
 
-    const empresa = await obterEmpresaDoProprietario(conexao, proprietarioId);
+    const empresa = await obterEmpresaDoProprietario(
+      conexao,
+      proprietarioId
+    );
 
     const [colaboradores] = await conexao.execute(
       `SELECT
@@ -982,7 +1193,8 @@ export async function removerColaborador(proprietarioId, usuarioId) {
       );
     }
 
-    const nomeColaborador = colaboradores[0].nome_completo;
+    const nomeColaborador =
+      colaboradores[0].nome_completo;
 
     const [resultado] = await conexao.execute(
       `DELETE FROM usuario_empresa
@@ -1006,7 +1218,8 @@ export async function removerColaborador(proprietarioId, usuarioId) {
       [usuarioId]
     );
 
-    const possuiOutrasEmpresas = Number(vinculos[0].total) > 0;
+    const possuiOutrasEmpresas =
+      Number(vinculos[0].total) > 0;
 
     if (!possuiOutrasEmpresas) {
       await conexao.execute(
@@ -1022,7 +1235,8 @@ export async function removerColaborador(proprietarioId, usuarioId) {
       usuarioId: proprietarioId,
       acao: "exclusao",
       entidadeId: Number(usuarioId),
-      descricao: `Removeu ${nomeColaborador} da equipe`,
+      descricao:
+        `Removeu ${nomeColaborador} da equipe`,
     });
 
     await conexao.commit();
@@ -1050,11 +1264,17 @@ export async function alterarStatusColaborador(
   const id = Number(usuarioId);
 
   if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new AppError("Identificador do colaborador inválido.", 400);
+    throw new AppError(
+      "Identificador do colaborador inválido.",
+      400
+    );
   }
 
   if (!["ativo", "inativo"].includes(status)) {
-    throw new AppError("O status deve ser ativo ou inativo.", 400);
+    throw new AppError(
+      "O status deve ser ativo ou inativo.",
+      400
+    );
   }
 
   const conexao = await pool.getConnection();
@@ -1062,7 +1282,10 @@ export async function alterarStatusColaborador(
   try {
     await conexao.beginTransaction();
 
-    const empresa = await obterEmpresaDoProprietario(conexao, proprietarioId);
+    const empresa = await obterEmpresaDoProprietario(
+      conexao,
+      proprietarioId
+    );
 
     const [colaboradores] = await conexao.execute(
       `SELECT
@@ -1092,7 +1315,10 @@ export async function alterarStatusColaborador(
 
     const colaborador = colaboradores[0];
 
-    if (status === "ativo" && colaborador.status_conta !== "ativo") {
+    if (
+      status === "ativo" &&
+      colaborador.status_conta !== "ativo"
+    ) {
       throw new AppError(
         "A conta geral deste colaborador está inativa. O administrador da plataforma precisa reativá-la antes.",
         409
@@ -1108,21 +1334,37 @@ export async function alterarStatusColaborador(
       );
     }
 
-    await conexao.execute(
+    const [resultado] = await conexao.execute(
       `UPDATE usuario_empresa
        SET status_vinculo = ?
        WHERE usuario_id = ?
          AND empresa_id = ?
-         AND perfil_acesso = 'colaborador'`,
-      [status, id, empresa.id]
+         AND perfil_acesso = 'colaborador'
+         AND status_vinculo <> ?`,
+      [
+        status,
+        id,
+        empresa.id,
+        status,
+      ]
     );
+
+    if (resultado.affectedRows !== 1) {
+      throw new AppError(
+        "Não foi possível atualizar o vínculo do colaborador.",
+        409
+      );
+    }
 
     await registrarAtividadeEquipe(conexao, {
       empresaId: empresa.id,
       usuarioId: proprietarioId,
       acao: "atualizacao",
       entidadeId: id,
-      descricao: `Alterou status de ${colaborador.nome_completo} para ${status}`,
+      descricao:
+        status === "ativo"
+          ? `Reativou ${colaborador.nome_completo} na equipe`
+          : `Inativou ${colaborador.nome_completo} na equipe`,
     });
 
     await conexao.commit();
@@ -1131,8 +1373,15 @@ export async function alterarStatusColaborador(
       sucesso: true,
       mensagem:
         status === "ativo"
-          ? "Colaborador ativado com sucesso."
+          ? "Colaborador reativado com sucesso."
           : "Colaborador inativado com sucesso.",
+      colaborador: {
+        id,
+        nome_completo: colaborador.nome_completo,
+        empresa_id: empresa.id,
+        status_conta: colaborador.status_conta,
+        status_vinculo: status,
+      },
     };
   } catch (erro) {
     await conexao.rollback();
@@ -1140,4 +1389,66 @@ export async function alterarStatusColaborador(
   } finally {
     conexao.release();
   }
+}
+
+async function obterEmpresaDaEquipe(conexao, usuarioId, empresaId = null) {
+  const parametros = [usuarioId];
+  let filtroEmpresa = "";
+
+  if (empresaId !== null && empresaId !== undefined && empresaId !== "") {
+    const id = Number(empresaId);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      throw new AppError("Empresa inválida.", 400);
+    }
+
+    filtroEmpresa = "AND ue.empresa_id = ?";
+    parametros.push(id);
+  }
+
+  const [empresas] = await conexao.execute(
+    `SELECT
+       e.id,
+       e.razao_social,
+       ue.perfil_acesso,
+       ue.status_vinculo
+     FROM usuario_empresa ue
+     INNER JOIN empresas e
+       ON e.id = ue.empresa_id
+     INNER JOIN usuarios u
+       ON u.id = ue.usuario_id
+     WHERE ue.usuario_id = ?
+       AND u.status_conta = 'ativo'
+       AND ue.status_vinculo = 'ativo'
+       AND ue.perfil_acesso IN (
+         'proprietario',
+         'administrador',
+         'colaborador'
+       )
+       ${filtroEmpresa}
+     ORDER BY ue.vinculado_em ASC, e.id ASC
+     LIMIT 2`,
+    parametros
+  );
+
+  if (!empresas.length) {
+    throw new AppError(
+      "Você não possui permissão para visualizar esta equipe.",
+      403
+    );
+  }
+
+  if (
+    (empresaId === null ||
+      empresaId === undefined ||
+      empresaId === "") &&
+    empresas.length > 1
+  ) {
+    throw new AppError(
+      "Selecione uma empresa antes de visualizar a equipe.",
+      409
+    );
+  }
+
+  return empresas[0];
 }
