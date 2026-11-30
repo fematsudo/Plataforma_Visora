@@ -21,10 +21,7 @@ const GRAVIDADES = new Set([
 const STATUS_TRANSITORIOS = new Set([429, 500, 502, 503, 504]);
 
 const MODELOS_PADRAO_CANDIDATOS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-2.0-flash",
-  "gemini-2.0-flash-lite",
+  "gemini-3.8-flash",
 ];
 
 function erroHTTP(mensagem, statusCode = 400) {
@@ -60,9 +57,19 @@ function ehErroTransitorioGemini(erro) {
   );
 }
 
+function ehModeloNaoEncontrado(erro) {
+  const status = Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+  const msg = String(erro?.message || "");
+  return (
+    status === 404 ||
+    msg.includes("NOT_FOUND") ||
+    msg.includes("no longer available")
+  );
+}
+
 function obterModelosCandidatos() {
   const modeloPrincipal = textoLimitado(
-    process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    process.env.GEMINI_MODEL || "gemini-3.8-flash",
     100
   );
 
@@ -103,7 +110,7 @@ async function gerarConteudoComRetry(
         750 * 2 ** (tentativa - 1) + Math.floor(Math.random() * 300);
 
       console.warn(
-        `[auditoria] Modelo ${modelo} indisponível (tentativa ${tentativa}/${maxTentativas}). Aguardando ${backoffMs(esperaMs)}ms...`
+        `[auditoria] Modelo ${modelo} indisponível (tentativa ${tentativa}/${maxTentativas}). Aguardando ${esperaMs}ms...`
       );
 
       await sleep(esperaMs);
@@ -111,10 +118,6 @@ async function gerarConteudoComRetry(
   }
 
   throw ultimoErro;
-}
-
-function backoffMs(ms) {
-  return ms;
 }
 
 function gerarFingerprint(empresaId, item) {
@@ -279,16 +282,21 @@ Responda exclusivamente com um objeto JSON:
       );
       break;
     } catch (erro) {
-      if (ehErroTransitorioGemini(erro)) {
-        ultimoErroTransitorio = erro;
+      const transit = ehErroTransitorioGemini(erro);
+      const naoEncontrado = ehModeloNaoEncontrado(erro);
+
+      if (transit || naoEncontrado) {
+        if (transit) ultimoErroTransitorio = erro;
+
         if (temProximo) {
           console.warn(
-            `[auditoria] Modelo ${modelo} permaneceu indisponível; tentando próximo modelo (${modelosCandidatos[i + 1]})...`
+            `[auditoria] Modelo ${modelo} falhou (${naoEncontrado ? "404/indisponível" : "alta demanda"}); tentando próximo modelo (${modelosCandidatos[i + 1]})...`
           );
           continue;
         }
+
         throw erroHTTP(
-          "O serviço de IA está com alta demanda nos modelos disponíveis no momento. Tente novamente em alguns segundos.",
+          "O serviço de IA está com alta demanda ou sem modelo disponível no momento. Tente novamente em alguns segundos.",
           503
         );
       }
