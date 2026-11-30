@@ -1070,4 +1070,84 @@ export async function alterarStatusColaborador(
   const conexao = await pool.getConnection();
 
   try {
-    await conexao.beginTransaction
+    await conexao.beginTransaction();
+
+    const empresa = await obterEmpresaDoProprietario(conexao, proprietarioId);
+
+    const [colaboradores] = await conexao.execute(
+      `SELECT
+         u.id,
+         u.nome_completo,
+         u.status_conta,
+         ue.empresa_id,
+         ue.perfil_acesso,
+         ue.status_vinculo
+       FROM usuario_empresa ue
+       INNER JOIN usuarios u
+         ON u.id = ue.usuario_id
+       WHERE ue.empresa_id = ?
+         AND ue.usuario_id = ?
+         AND ue.perfil_acesso = 'colaborador'
+       LIMIT 1
+       FOR UPDATE`,
+      [empresa.id, id]
+    );
+
+    if (!colaboradores.length) {
+      throw new AppError(
+        "Colaborador não encontrado nesta empresa.",
+        404
+      );
+    }
+
+    const colaborador = colaboradores[0];
+
+    if (status === "ativo" && colaborador.status_conta !== "ativo") {
+      throw new AppError(
+        "A conta geral deste colaborador está inativa. O administrador da plataforma precisa reativá-la antes.",
+        409
+      );
+    }
+
+    if (colaborador.status_vinculo === status) {
+      throw new AppError(
+        status === "ativo"
+          ? "Este colaborador já está ativo nesta empresa."
+          : "Este colaborador já está inativo nesta empresa.",
+        409
+      );
+    }
+
+    await conexao.execute(
+      `UPDATE usuario_empresa
+       SET status_vinculo = ?
+       WHERE usuario_id = ?
+         AND empresa_id = ?
+         AND perfil_acesso = 'colaborador'`,
+      [status, id, empresa.id]
+    );
+
+    await registrarAtividadeEquipe(conexao, {
+      empresaId: empresa.id,
+      usuarioId: proprietarioId,
+      acao: "atualizacao",
+      entidadeId: id,
+      descricao: `Alterou status de ${colaborador.nome_completo} para ${status}`,
+    });
+
+    await conexao.commit();
+
+    return {
+      sucesso: true,
+      mensagem:
+        status === "ativo"
+          ? "Colaborador ativado com sucesso."
+          : "Colaborador inativado com sucesso.",
+    };
+  } catch (erro) {
+    await conexao.rollback();
+    throw erro;
+  } finally {
+    conexao.release();
+  }
+}
