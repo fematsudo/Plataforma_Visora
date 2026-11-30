@@ -671,6 +671,8 @@ export async function convidarColaborador(proprietarioId, email) {
     `${FRONTEND_URL}/plataforma_ativar_convite?token=` +
     encodeURIComponent(token);
 
+  let emailEnviado = false;
+
   try {
     const emailConvite = criarEmailConvite({
       empresa: empresa.razao_social,
@@ -684,27 +686,10 @@ export async function convidarColaborador(proprietarioId, email) {
       html: emailConvite.html,
       attachments: emailConvite.attachments,
     });
+
+    emailEnviado = true;
   } catch (erro) {
     console.error("[equipe] Falha ao enviar e-mail de convite:", erro);
-    try {
-      await pool.execute(
-        `UPDATE convites_equipe
-         SET status_convite = 'cancelado'
-         WHERE id = ?
-           AND status_convite = 'pendente'`,
-        [conviteId]
-      );
-    } catch (erroBanco) {
-      console.error(
-        "Erro ao cancelar convite após falha no e-mail:",
-        erroBanco
-      );
-    }
-
-    throw new AppError(
-      "Não foi possível enviar o convite por e-mail. Tente novamente.",
-      502
-    );
   }
 
   try {
@@ -720,9 +705,14 @@ export async function convidarColaborador(proprietarioId, email) {
   }
 
   return {
-    mensagem: "Convite enviado com sucesso.",
+    sucesso: true,
+    mensagem: emailEnviado
+      ? "Convite enviado com sucesso."
+      : "Convite gerado! (Envio de e-mail indisponível no servidor; use o link de ativação).",
     conviteId,
     email: emailNormalizado,
+    emailEnviado,
+    linkAtivacao: url,
   };
 }
 
