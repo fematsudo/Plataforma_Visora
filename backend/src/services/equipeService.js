@@ -29,13 +29,10 @@ function hashToken(token) {
 }
 
 function escaparHtml(valor) {
-  return String(valor).replace(/[&<>"']/g, (caractere) => ({
-    "&": "&",
-    "<": "<",
-    ">": ">",
-    '"': """,
-    "'": "'",
-  }[caractere]));
+  return String(valor)
+    .split("&").join("&")
+    .split("<").join("<")
+    .split(">").join(">");
 }
 
 function criarTransportador() {
