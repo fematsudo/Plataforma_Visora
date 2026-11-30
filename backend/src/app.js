@@ -2,6 +2,8 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 
+app.set("trust proxy", 1);
+
 import { rateLimit } from "express-rate-limit";
 
 import { errorHandler } from "./middlewares/errorHandler.js";
