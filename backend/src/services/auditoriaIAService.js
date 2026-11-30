@@ -20,6 +20,13 @@ const GRAVIDADES = new Set([
 
 const STATUS_TRANSITORIOS = new Set([429, 500, 502, 503, 504]);
 
+const MODELOS_PADRAO_CANDIDATOS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+  "gemini-2.0-flash-lite",
+];
+
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
   erro.statusCode = statusCode;
@@ -53,11 +60,29 @@ function ehErroTransitorioGemini(erro) {
   );
 }
 
+function obterModelosCandidatos() {
+  const modeloPrincipal = textoLimitado(
+    process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    100
+  );
+
+  const extrasEnv = (process.env.GEMINI_MODEL_CANDIDATES || "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+
+  const extras = extrasEnv.length
+    ? extrasEnv
+    : MODELOS_PADRAO_CANDIDATOS;
+
+  return [...new Set([modeloPrincipal, ...extras])];
+}
+
 async function gerarConteudoComRetry(
   ai,
   modelo,
   params,
-  maxTentativas = 3
+  maxTentativas = 2
 ) {
   let ultimoErro;
 
@@ -75,10 +100,10 @@ async function gerarConteudoComRetry(
       }
 
       const esperaMs =
-        1000 * 2 ** (tentativa - 1) + Math.floor(Math.random() * 400);
+        750 * 2 ** (tentativa - 1) + Math.floor(Math.random() * 300);
 
       console.warn(
-        `[auditoria] Gemini (${modelo}) retornou erro transitório na tentativa ${tentativa}/${maxTentativas}. Nova tentativa em ${esperaMs}ms...`
+        `[auditoria] Modelo ${modelo} indisponível (tentativa ${tentativa}/${maxTentativas}). Aguardando ${backoffMs(esperaMs)}ms...`
       );
 
       await sleep(esperaMs);
@@ -86,6 +111,10 @@ async function gerarConteudoComRetry(
   }
 
   throw ultimoErro;
+}
+
+function backoffMs(ms) {
+  return ms;
 }
 
 function gerarFingerprint(empresaId, item) {
@@ -163,12 +192,7 @@ async function analisarComGemini(dados) {
     apiKey: process.env.GEMINI_API_KEY,
   });
 
-  const modeloPrincipal =
-    process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const modeloFallback = textoLimitado(
-    process.env.GEMINI_FALLBACK_MODEL,
-    100
-  );
+  const modelosCandidatos = obterModelosCandidatos();
 
   const prompt = `
 Analise os dados financeiros fornecidos.
@@ -239,50 +263,48 @@ Responda exclusivamente com um objeto JSON:
 `,
   };
 
-  let resposta;
-  try {
-    resposta = await gerarConteudoComRetry(
-      ai,
-      modeloPrincipal,
-      { contents: prompt, config },
-      3
-    );
-  } catch (erro) {
-    if (
-      ehErroTransitorioGemini(erro) &&
-      modeloFallback &&
-      modeloFallback !== modeloPrincipal
-    ) {
-      console.warn(
-        `[auditoria] Tentando modelo de fallback (${modeloFallback}) após falha em ${modeloPrincipal}.`
+  let resposta = null;
+  let ultimoErroTransitorio = null;
+
+  for (let i = 0; i < modelosCandidatos.length; i++) {
+    const modelo = modelosCandidatos[i];
+    const temProximo = i < modelosCandidatos.length - 1;
+
+    try {
+      resposta = await gerarConteudoComRetry(
+        ai,
+        modelo,
+        { contents: prompt, config },
+        2
       );
-      try {
-        resposta = await gerarConteudoComRetry(
-          ai,
-          modeloFallback,
-          { contents: prompt, config },
-          2
-        );
-      } catch (erroFallback) {
-        if (ehErroTransitorioGemini(erroFallback)) {
-          throw erroHTTP(
-            "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
-            503
+      break;
+    } catch (erro) {
+      if (ehErroTransitorioGemini(erro)) {
+        ultimoErroTransitorio = erro;
+        if (temProximo) {
+          console.warn(
+            `[auditoria] Modelo ${modelo} permaneceu indisponível; tentando próximo modelo (${modelosCandidatos[i + 1]})...`
           );
+          continue;
         }
-        throw erroFallback;
+        throw erroHTTP(
+          "O serviço de IA está com alta demanda nos modelos disponíveis no momento. Tente novamente em alguns segundos.",
+          503
+        );
       }
-    } else if (ehErroTransitorioGemini(erro)) {
-      throw erroHTTP(
-        "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
-        503
-      );
-    } else {
+
       throw erro;
     }
   }
 
-  if (!resposta.text) {
+  if (!resposta && ultimoErroTransitorio) {
+    throw erroHTTP(
+      "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
+      503
+    );
+  }
+
+  if (!resposta?.text) {
     throw new Error("O Gemini retornou uma resposta vazia.");
   }
 
