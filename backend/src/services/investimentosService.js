@@ -49,7 +49,7 @@ function validarDados(dados) {
     );
   }
 
-  VALOR
+
   if (
     dados?.valor === "" ||
     dados?.valor === null ||
