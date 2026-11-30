@@ -15,7 +15,7 @@ const linksNavegacao = [
   { nome: "Informações Contábeis", href: "/plataforma_pagina_informacoes_contabeis" },
   { nome: "Análises", href: "/plataforma_pagina_analise" },
   { nome: "Auditoria", href: "/plataforma_pagina_auditoria" },
-  { nome: "Previsões", href: "/plataforma_pagina_previsoes" },
+  { nome: "Previsões", href: "/plataforma_pagina_previsao" },
   { nome: "Perfil", href: "/plataforma_pagina_perfil" },
 ];
 
