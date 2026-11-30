@@ -24,6 +24,8 @@ const MODELOS_PADRAO_CANDIDATOS = [
   "gemini-3.8-flash",
 ];
 
+const TIMEOUT_GEMINI_MS = 10000;
+
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
   erro.statusCode = statusCode;
@@ -38,6 +40,19 @@ function textoLimitado(valor, limite) {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function comTimeout(promessa, ms, mensagemTimeout) {
+  let timerId;
+  const timeoutPromessa = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      reject(erroHTTP(mensagemTimeout, 503));
+    }, ms);
+  });
+
+  return Promise.race([promessa, timeoutPromessa]).finally(() => {
+    clearTimeout(timerId);
+  });
 }
 
 function ehErroTransitorioGemini(erro) {
@@ -95,10 +110,14 @@ async function gerarConteudoComRetry(
 
   for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
     try {
-      return await ai.models.generateContent({
-        model: modelo,
-        ...params,
-      });
+      return await comTimeout(
+        ai.models.generateContent({
+          model: modelo,
+          ...params,
+        }),
+        TIMEOUT_GEMINI_MS,
+        "A análise por IA demorou mais que o esperado. Tente novamente em instantes."
+      );
     } catch (erro) {
       ultimoErro = erro;
 
@@ -106,8 +125,7 @@ async function gerarConteudoComRetry(
         throw erro;
       }
 
-      const esperaMs =
-        750 * 2 ** (tentativa - 1) + Math.floor(Math.random() * 300);
+      const esperaMs = 500 + Math.floor(Math.random() * 200);
 
       console.warn(
         `[auditoria] Modelo ${modelo} indisponível (tentativa ${tentativa}/${maxTentativas}). Aguardando ${esperaMs}ms...`
@@ -155,7 +173,7 @@ async function coletarDados(empresaId) {
            DATE_SUB(CURDATE(), INTERVAL 60 DAY)
        AND m.data_vencimento <= CURDATE()
      ORDER BY m.data_vencimento DESC, m.id DESC
-     LIMIT 80`,
+     LIMIT 25`,
     [empresaId]
   );
 
@@ -176,7 +194,7 @@ async function coletarDados(empresaId) {
          'contas_bancarias'
        )
      ORDER BY criado_em DESC, id DESC
-     LIMIT 40`,
+     LIMIT 15`,
     [empresaId]
   );
 
@@ -221,7 +239,7 @@ Regras:
 7. Cada apontamento deve referenciar uma movimentação existente.
 8. Use um codigo_problema curto e estável,
    como "possivel_duplicidade" ou "categoria_incompativel".
-9. Retorne no máximo 15 apontamentos.
+9. Retorne no máximo 10 apontamentos.
 10. Se não houver evidências suficientes,
     retorne uma lista vazia.
 
@@ -234,7 +252,7 @@ ${JSON.stringify(dados)}
   const config = {
     temperature: 0.1,
     responseMimeType: "application/json",
-    maxOutputTokens: 4096,
+    maxOutputTokens: 2048,
     systemInstruction: `
 Você é um assistente de auditoria financeira.
 
@@ -296,7 +314,7 @@ Responda exclusivamente com um objeto JSON:
         }
 
         throw erroHTTP(
-          "O serviço de IA está com alta demanda ou sem modelo disponível no momento. Tente novamente em alguns segundos.",
+          "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
           503
         );
       }
@@ -338,7 +356,7 @@ function validarApontamentos(resultado, movimentacoes) {
 
   const apontamentos = [];
 
-  for (const item of resultado.apontamentos.slice(0, 15)) {
+  for (const item of resultado.apontamentos.slice(0, 10)) {
     if (!item || typeof item !== "object") continue;
 
     const movimentacaoId = Number(
