@@ -123,8 +123,7 @@ function ConteudoAtivacao() {
     }
   }
 
-  
-  CARREGAMENTO
+
   
 
   if (carregando) {
