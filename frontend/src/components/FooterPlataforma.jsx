@@ -13,7 +13,7 @@ import {
 const linksNavegacao = [
   { nome: "Página Inicial", href: "/plataforma_pagina_inicial" },
   { nome: "Informações Contábeis", href: "/plataforma_pagina_informacoes_contabeis" },
-  { nome: "Análises", href: "/plataforma_pagina_analises" },
+  { nome: "Análises", href: "/plataforma_pagina_analise" },
   { nome: "Auditoria", href: "/plataforma_pagina_auditoria" },
   { nome: "Previsões", href: "/plataforma_pagina_previsoes" },
   { nome: "Perfil", href: "/plataforma_pagina_perfil" },
