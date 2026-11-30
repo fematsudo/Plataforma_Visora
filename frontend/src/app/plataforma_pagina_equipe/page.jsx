@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -34,6 +33,7 @@ import {
   convidarColaborador,
   cancelarConviteEquipe,
   removerColaboradorEquipe,
+  obterEmpresaAtivaId,
 } from "@/lib/api";
 
 
@@ -103,6 +103,19 @@ function obterStatus(usuario) {
   }
 
   return "ativo";
+}
+
+function obterCabecalhoEmpresa() {
+  if (typeof window === "undefined") {
+    return {};
+  }
+
+  const empresaId = Number(obterEmpresaAtivaId());
+  if (Number.isSafeInteger(empresaId) && empresaId > 0) {
+    return { "X-Empresa-Id": String(empresaId) };
+  }
+
+  return {};
 }
 
 
@@ -693,6 +706,7 @@ export default function PaginaEquipe() {
           headers: {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
+            ...obterCabecalhoEmpresa(),
           },
           body: JSON.stringify({
             status: novoStatus,
