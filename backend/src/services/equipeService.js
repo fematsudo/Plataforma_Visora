@@ -11,9 +11,29 @@ import {
   gerarNomeUsuarioUnico,
 } from "../utils/credenciais.js";
 
-const FRONTEND_URL = (
-  process.env.FRONTEND_URL || "http://localhost:3000"
-).replace(/\/$/, "");
+function resolverFrontendUrl() {
+  const raw = process.env.FRONTEND_URL || "";
+  const urls = raw
+    .split(",")
+    .map((item) => item.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+
+  const dominioOficial = urls.find(
+    (url) => url === "https://plataformavisora.com.br"
+  );
+  if (dominioOficial) {
+    return dominioOficial;
+  }
+
+  const urlSegura = urls.find((url) => url.startsWith("https://"));
+  if (urlSegura) {
+    return urlSegura;
+  }
+
+  return urls[0] || "https://plataformavisora.com.br";
+}
+
+const FRONTEND_URL = resolverFrontendUrl();
 
 const PRAZO_CONVITE_HORAS = 48;
 
