@@ -939,7 +939,7 @@ export default function PlataformaPaginaInicial() {
                     </div>
 
                     <Link
-                      href="/plataforma_pagina_analises"
+                      href="/plataforma_pagina_analise"
                       className="flex items-center gap-2 text-xs font-semibold text-[#588157] transition hover:underline dark:text-[#A3B18A]"
                     >
                       Ver análises
