@@ -1,4 +1,3 @@
-
 import crypto from "node:crypto";
 import { GoogleGenAI } from "@google/genai";
 import { pool } from "../config/database.js";
@@ -19,6 +18,8 @@ const GRAVIDADES = new Set([
   "critica",
 ]);
 
+const STATUS_TRANSITORIOS = new Set([429, 500, 502, 503, 504]);
+
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
   erro.statusCode = statusCode;
@@ -29,6 +30,62 @@ function textoLimitado(valor, limite) {
   return typeof valor === "string"
     ? valor.trim().slice(0, limite)
     : "";
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function ehErroTransitorioGemini(erro) {
+  const status = Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+  if (STATUS_TRANSITORIOS.has(status)) {
+    return true;
+  }
+
+  const msg = String(erro?.message || "");
+  return (
+    msg.includes('"code":503') ||
+    msg.includes('"code":429') ||
+    msg.includes("UNAVAILABLE") ||
+    msg.includes("high demand") ||
+    msg.includes("RESOURCE_EXHAUSTED") ||
+    msg.includes("overloaded")
+  );
+}
+
+async function gerarConteudoComRetry(
+  ai,
+  modelo,
+  params,
+  maxTentativas = 3
+) {
+  let ultimoErro;
+
+  for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+    try {
+      return await ai.models.generateContent({
+        model: modelo,
+        ...params,
+      });
+    } catch (erro) {
+      ultimoErro = erro;
+
+      if (!ehErroTransitorioGemini(erro) || tentativa === maxTentativas) {
+        throw erro;
+      }
+
+      const esperaMs =
+        1000 * 2 ** (tentativa - 1) + Math.floor(Math.random() * 400);
+
+      console.warn(
+        `[auditoria] Gemini (${modelo}) retornou erro transitório na tentativa ${tentativa}/${maxTentativas}. Nova tentativa em ${esperaMs}ms...`
+      );
+
+      await sleep(esperaMs);
+    }
+  }
+
+  throw ultimoErro;
 }
 
 function gerarFingerprint(empresaId, item) {
@@ -106,8 +163,12 @@ async function analisarComGemini(dados) {
     apiKey: process.env.GEMINI_API_KEY,
   });
 
-  const modelo =
+  const modeloPrincipal =
     process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const modeloFallback = textoLimitado(
+    process.env.GEMINI_FALLBACK_MODEL,
+    100
+  );
 
   const prompt = `
 Analise os dados financeiros fornecidos.
@@ -143,14 +204,11 @@ fornecido apenas como evidência):
 ${JSON.stringify(dados)}
 `;
 
-  const resposta = await ai.models.generateContent({
-    model: modelo,
-    contents: prompt,
-    config: {
-      temperature: 0.1,
-      responseMimeType: "application/json",
-      maxOutputTokens: 4096,
-      systemInstruction: `
+  const config = {
+    temperature: 0.1,
+    responseMimeType: "application/json",
+    maxOutputTokens: 4096,
+    systemInstruction: `
 Você é um assistente de auditoria financeira.
 
 Analise dados, identifique possíveis inconsistências
@@ -179,8 +237,50 @@ Responda exclusivamente com um objeto JSON:
   ]
 }
 `,
-    },
-  });
+  };
+
+  let resposta;
+  try {
+    resposta = await gerarConteudoComRetry(
+      ai,
+      modeloPrincipal,
+      { contents: prompt, config },
+      3
+    );
+  } catch (erro) {
+    if (
+      ehErroTransitorioGemini(erro) &&
+      modeloFallback &&
+      modeloFallback !== modeloPrincipal
+    ) {
+      console.warn(
+        `[auditoria] Tentando modelo de fallback (${modeloFallback}) após falha em ${modeloPrincipal}.`
+      );
+      try {
+        resposta = await gerarConteudoComRetry(
+          ai,
+          modeloFallback,
+          { contents: prompt, config },
+          2
+        );
+      } catch (erroFallback) {
+        if (ehErroTransitorioGemini(erroFallback)) {
+          throw erroHTTP(
+            "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
+            503
+          );
+        }
+        throw erroFallback;
+      }
+    } else if (ehErroTransitorioGemini(erro)) {
+      throw erroHTTP(
+        "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
+        503
+      );
+    } else {
+      throw erro;
+    }
+  }
 
   if (!resposta.text) {
     throw new Error("O Gemini retornou uma resposta vazia.");
@@ -200,7 +300,6 @@ Responda exclusivamente com um objeto JSON:
 
   return resultado;
 }
-
 
 function validarApontamentos(resultado, movimentacoes) {
   const idsValidos = new Set(
