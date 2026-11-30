@@ -1,6 +1,5 @@
 import "dotenv/config";
 import mysql from "mysql2/promise";
-import nodemailer from "nodemailer";
 
 let problemas = 0;
 const ok = (m) => console.log(`  OK     ${m}`);
@@ -16,11 +15,21 @@ if (modo === "simulado") {
   aviso("Está SIMULADO: o Asaas NÃO será chamado (aparece o botão \"Simular pagamento\").");
   aviso("Para usar o Asaas: apague PAGAMENTO_SIMULADO (ou troque por PAGAMENTO_MODO=asaas) e preencha ASAAS_*.");
 }
-const obrigatorias = ["DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME", "FRONTEND_URL", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "EMAIL_FROM"];
+const obrigatorias = [
+  "DB_HOST",
+  "DB_USER",
+  "DB_PASSWORD",
+  "DB_NAME",
+  "FRONTEND_URL",
+  "GMAIL_CLIENT_ID",
+  "GMAIL_CLIENT_SECRET",
+  "GMAIL_REFRESH_TOKEN",
+  "EMAIL_FROM",
+];
 if (modo === "asaas") obrigatorias.push("ASAAS_API_KEY", "ASAAS_WEBHOOK_TOKEN");
 for (const v of obrigatorias) env[v] ? ok(`${v} definida`) : erro(`${v} está vazia ou ausente`);
 if (env.EMAIL_FROM && !/<.+@.+>|^[^\s<>]+@[^\s<>]+$/.test(env.EMAIL_FROM.trim())) {
-  erro('EMAIL_FROM mal formatada. Use:  EMAIL_FROM=Visora <seu-email@gmail.com>');
+  erro("EMAIL_FROM mal formatada. Use:  EMAIL_FROM=Visora <seu-email@gmail.com>");
 }
 if (env.ASAAS_API_KEY) {
   const k = env.ASAAS_API_KEY;
@@ -103,19 +112,39 @@ if (modo !== "asaas") {
   }
 }
 
-console.log("\n4) E-mail (SMTP)");
-if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASSWORD) {
-  erro("SMTP incompleto");
+console.log("\n4) E-mail (Gmail API)");
+if (!env.GMAIL_CLIENT_ID || !env.GMAIL_CLIENT_SECRET || !env.GMAIL_REFRESH_TOKEN) {
+  erro("Credenciais da Gmail API incompletas (GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN)");
 } else {
-  const porta = Number(env.SMTP_PORT || 587);
   try {
-    await nodemailer.createTransport({
-      host: env.SMTP_HOST, port: porta, secure: porta === 465, auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
-    }).verify();
-    ok(`login SMTP aceito (${env.SMTP_HOST}:${porta}) como ${env.SMTP_USER}`);
+    const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: env.GMAIL_CLIENT_ID,
+        client_secret: env.GMAIL_CLIENT_SECRET,
+        refresh_token: env.GMAIL_REFRESH_TOKEN,
+        grant_type: "refresh_token",
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const tokenJson = await tokenResp.json().catch(() => ({}));
+    if (!tokenResp.ok || !tokenJson.access_token) {
+      erro(`Falha ao renovar token OAuth2 do Gmail (${tokenResp.status}): ${tokenJson.error_description || tokenJson.error || "sem detalhe"}`);
+    } else {
+      const perfilResp = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+        headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+        signal: AbortSignal.timeout(15000),
+      });
+      const perfilJson = await perfilResp.json().catch(() => ({}));
+      if (perfilResp.ok) {
+        ok(`Gmail API conectada como ${perfilJson.emailAddress || env.EMAIL_FROM || "usuário autenticado"}`);
+      } else {
+        erro(`Gmail API respondeu ${perfilResp.status}: ${perfilJson.error?.message || "sem detalhe"}`);
+      }
+    }
   } catch (e) {
-    erro(`SMTP recusou: ${e.code ?? ""} ${e.message}`);
-    if (e.code === "EAUTH") aviso("Para Gmail use uma SENHA DE APP (16 letras, com verificação em 2 etapas), não a senha normal.");
+    erro(`Falha ao testar Gmail API: ${e.message}`);
   }
 }
 
