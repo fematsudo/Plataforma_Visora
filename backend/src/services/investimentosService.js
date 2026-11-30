@@ -34,7 +34,6 @@ function validarDados(dados) {
     dados?.data_registro ?? ""
   ).trim();
 
-  DESCRIÇÃO
   if (!descricao) {
     throw new AppError(
       "Informe a descrição do investimento.",
