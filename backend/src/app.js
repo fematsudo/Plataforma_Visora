@@ -1,9 +1,6 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-
-app.set("trust proxy", 1);
-
 import { rateLimit } from "express-rate-limit";
 
 import { errorHandler } from "./middlewares/errorHandler.js";
@@ -29,6 +26,7 @@ import auditoriaChatRoutes from "./routes/auditoriaChatRoutes.js";
 import empresasRoutes from "./routes/empresasRoutes.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 const origensPermitidas = (
   process.env.FRONTEND_URL || "http://localhost:3000"
