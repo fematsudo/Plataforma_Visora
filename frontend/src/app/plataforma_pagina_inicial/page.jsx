@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import SidebarPlataforma from "@/components/SidebarPlataforma";
 import FooterPlataforma from "@/components/FooterPlataforma";
-import { buscarAnalisesFinanceiras } from "@/lib/api";
+import { buscarAnalisesFinanceiras, garantirEmpresaAtivaId } from "@/lib/api";
 
 import {
   ResponsiveContainer,
@@ -190,11 +190,13 @@ export default function PlataformaPaginaInicial() {
           );
         }
 
+        await garantirEmpresaAtivaId(token);
+
         const resposta = await buscarAnalisesFinanceiras(
           token,
           periodo
         );
-
+        
         if (!resposta?.sucesso || !resposta?.analises) {
           throw new Error(
             resposta?.mensagem ||
@@ -226,6 +228,17 @@ export default function PlataformaPaginaInicial() {
       ativo = false;
     };
   }, [periodo, atualizacao]);
+
+  useEffect(() => {
+    const aoAlterarEmpresa = () => {
+      setAtualizacao((valor) => valor + 1);
+    };
+
+    window.addEventListener("visora:empresa-alterada", aoAlterarEmpresa);
+    return () => {
+      window.removeEventListener("visora:empresa-alterada", aoAlterarEmpresa);
+    };
+  }, []);
 
 
   const resumo = analises?.resumo || {};
