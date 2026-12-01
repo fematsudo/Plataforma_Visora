@@ -367,6 +367,100 @@ export async function mudarStatusEmpresaAdmin(adminId, empresaId, status) {
   });
 }
 
+export async function excluirEmpresaAdmin(adminId, empresaId, confirmacao) {
+  const id = idValido(empresaId);
+
+  if (confirmacao !== 'EXCLUIR') {
+    throw new AppError('Confirmação EXCLUIR obrigatória.', 400);
+  }
+
+  return transacao(async (db) => {
+    const [empresas] = await db.execute(
+      `SELECT id, razao_social, documento_identificacao, status
+       FROM empresas WHERE id = ? FOR UPDATE`,
+      [id]
+    );
+    if (!empresas.length) throw new AppError('Empresa não encontrada.', 404);
+    const empresa = empresas[0];
+
+    if (empresa.status !== 'inativa') {
+      throw new AppError('Desative a empresa antes da exclusão permanente.', 409);
+    }
+
+    // Desvincula referências em logs_sistema para não bloquear exclusão ou apagar auditoria histórica
+    await db.execute('UPDATE logs_sistema SET empresa_id = NULL WHERE empresa_id = ?', [id]);
+
+    // Remove pagamentos vinculados às assinaturas da empresa (caso não exista ON DELETE CASCADE)
+    await db.execute(
+      `DELETE pg FROM pagamentos pg
+       JOIN assinaturas a ON a.id = pg.assinatura_id
+       WHERE a.empresa_id = ?`,
+      [id]
+    );
+
+    // Remove registros das demais tabelas vinculadas à empresa (se existirem no schema)
+    const tabelasVinculadas = [
+      'mensagens_conversa',
+      'conversas',
+      'movimentacoes_bancarias',
+      'contas_bancarias',
+      'movimentacoes_financeiras',
+      'categorias_contabeis',
+      'clientes_fornecedores',
+      'patrimonios',
+      'emprestimos',
+      'investimentos',
+      'assinaturas',
+      'usuario_empresa',
+    ];
+
+    for (const tabela of tabelasVinculadas) {
+      const [existe] = await db.execute('SHOW TABLES LIKE ?', [tabela]);
+      if (!existe.length) continue;
+
+      if (tabela === 'mensagens_conversa') {
+        await db.execute(
+          `DELETE m FROM mensagens_conversa m
+           JOIN conversas c ON c.id = m.conversa_id
+           WHERE c.empresa_id = ?`,
+          [id]
+        );
+      } else {
+        const [colEmpresa] = await db.execute(`SHOW COLUMNS FROM ${tabela} LIKE 'empresa_id'`);
+        if (colEmpresa.length) {
+          await db.execute(`DELETE FROM ${tabela} WHERE empresa_id = ?`, [id]);
+        }
+      }
+    }
+
+    const [resultado] = await db.execute('DELETE FROM empresas WHERE id = ?', [id]);
+    if (resultado.affectedRows !== 1) throw new AppError('Não foi possível excluir a empresa.', 409);
+
+    await log(
+      db,
+      adminId,
+      'exclusao',
+      'empresas',
+      id,
+      `Excluiu permanentemente a empresa #${id} (${empresa.razao_social}).`,
+      null,
+      {
+        id: empresa.id,
+        excluido: true,
+        razao_social: empresa.razao_social,
+        documento_identificacao: empresa.documento_identificacao,
+      }
+    );
+
+    return {
+      sucesso: true,
+      mensagem: 'Empresa excluída permanentemente com sucesso.',
+      id,
+      excluido: true,
+    };
+  });
+}
+
 export async function listarAssinaturasAdmin() {
   const [rows] = await pool.execute(
     `SELECT a.id,a.empresa_id,e.razao_social AS empresa,p.tipo AS plano,
