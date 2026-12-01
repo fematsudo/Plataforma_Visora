@@ -19,6 +19,7 @@ router.delete('/usuarios/:id', gestao.excluirUsuarioAdmin);
 router.get('/empresas', gestao.listarEmpresasAdmin);
 router.patch('/empresas/:id', gestao.editarEmpresaAdmin);
 router.patch('/empresas/:id/status', gestao.mudarStatusEmpresaAdmin);
+router.delete('/empresas/:id', gestao.excluirEmpresaAdmin);
 router.get('/assinaturas', gestao.listarAssinaturasAdmin);
 router.patch('/assinaturas/:id/cancelar', gestao.cancelarAssinaturaAdmin);
 router.post('/assinaturas/:id/reenviar-email', gestao.reenviarEmailAssinaturaAdmin);
