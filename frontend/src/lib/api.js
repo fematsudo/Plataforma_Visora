@@ -50,7 +50,6 @@ async function requisicao(endpoint, opcoes = {}) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-
   const rotasEmpresariais = [
     "/assinaturas",
     "/equipe",
@@ -72,16 +71,23 @@ async function requisicao(endpoint, opcoes = {}) {
   );
 
   const autenticado = headers.has("Authorization");
+  const tokenEfetivo =
+    token ||
+    headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ||
+    null;
 
   if (rotaEmpresarial && autenticado) {
-    const empresaId = obterEmpresaAtivaId();
+    let empresaId = obterEmpresaAtivaId();
+
+    if (!empresaId && tokenEfetivo) {
+      empresaId = await garantirEmpresaAtivaId(tokenEfetivo);
+    }
 
     if (empresaId && !headers.has("X-Empresa-Id")) {
       headers.set("X-Empresa-Id", String(empresaId));
     }
   }
 
-  
   const resposta = await fetch(`${API_URL}${endpoint}`, {
     ...config,
     headers,
@@ -112,9 +118,6 @@ export async function buscarPlanos() {
 export async function buscarPlanoPorId(id) {
   return requisicao(`/planos/${id}`);
 }
-
-
-
 
 export async function cadastrarContratacao(dados) {
   return requisicao("/contratacoes", {
