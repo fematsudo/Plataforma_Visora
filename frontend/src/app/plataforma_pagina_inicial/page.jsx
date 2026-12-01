@@ -8,28 +8,16 @@ import FooterPlataforma from "@/components/FooterPlataforma";
 import { buscarAnalisesFinanceiras, garantirEmpresaAtivaId } from "@/lib/api";
 
 import {
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  CircleDollarSign,
-  ArrowUpRight,
-  ArrowDownRight,
-  CreditCard,
-  Receipt,
-  Clock,
-  AlertTriangle,
-  CheckCircle2,
-  CalendarDays,
-  ChevronDown,
-  ChevronRight, // <-- adicione este ícone
-  ArrowRight,
-  Bell,
-  Building2,
-  Sparkles,
-  Activity,
-  RefreshCw,
-  Landmark,
-} from "lucide-react";
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  BarChart,
+  Bar,
+} from "recharts";
 
 import {
   Wallet,
@@ -45,6 +33,7 @@ import {
   CheckCircle2,
   CalendarDays,
   ChevronDown,
+  ChevronRight,
   ArrowRight,
   Bell,
   Building2,
@@ -485,21 +474,21 @@ export default function PlataformaPaginaInicial() {
 
           <header className="mb-6 flex min-w-0 flex-col justify-between gap-5 sm:mb-8 @min-[740px]:flex-row @min-[740px]:items-center">
             <div className="min-w-0">
-                <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-[#7E9971]">
-                  <span>Plataforma</span>
-                  <ChevronRight size={14} />
-                  <span>Página Inicial</span>
-                </div>
-              
-                <h1 className="break-words text-2xl font-bold tracking-tight @min-[440px]:text-4xl @min-[800px]:text-5xl">
-                  Página{" "}
-                  <span className="text-[#588157]">Inicial</span>
-                </h1>
-              
-                <p className="mt-2 text-sm text-[#718075] dark:text-[#A1B0A3]">
-                  Bem-vinda à Visora. Transforme dados em visão.
-                </p>
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-sm text-[#7E9971]">
+                <span>Plataforma</span>
+                <ChevronRight size={14} />
+                <span>Página Inicial</span>
               </div>
+
+              <h1 className="break-words text-2xl font-bold tracking-tight @min-[440px]:text-4xl @min-[800px]:text-5xl">
+                Página{" "}
+                <span className="text-[#588157]">Inicial</span>
+              </h1>
+
+              <p className="mt-2 text-sm text-[#718075] dark:text-[#A1B0A3]">
+                Bem-vinda à Visora. Transforme dados em visão.
+              </p>
+            </div>
 
             <div className="flex w-full flex-wrap items-center gap-2 sm:gap-3 @min-[780px]:w-auto">
               <div className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DAD7CD] bg-white/80 px-4 py-3 text-sm capitalize shadow-sm backdrop-blur-md @min-[560px]:w-auto dark:border-[#344438] dark:bg-[#1C2920]/80">
