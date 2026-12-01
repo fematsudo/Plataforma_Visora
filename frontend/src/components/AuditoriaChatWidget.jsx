@@ -161,7 +161,11 @@ export default function AuditoriaChatWidget({ token, empresaId, apontamento, abe
       const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api").replace(/\/+$/, "");
       const resposta = await fetch(`${base}/auditoria/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "X-Empresa-Id": String(empresaId),
+        },
         body: JSON.stringify({ empresaId, apontamentoId: apontamento?.id ?? null, mensagem, historico }),
         signal: controller.signal,
       });
