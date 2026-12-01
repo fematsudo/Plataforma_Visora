@@ -392,58 +392,58 @@ export default function AdminGerenciamento() {
   const dataAtual = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   const acoesUsuario = (item) => {
-    const enviando = enviandoEmailId === `usuarios-${item.id}`;
-    const listaEmpresas = Array.isArray(item.empresas) ? item.empresas : [];
-    const temEmpresas = listaEmpresas.length > 0;
+  const enviando = enviandoEmailId === `usuarios-${item.id}`;
+  const listaEmpresas = Array.isArray(item.empresas) ? item.empresas : [];
+  const temEmpresas = listaEmpresas.length > 0 || Number(item.total_empresas) > 0;
 
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <Acao
-          title="Reenviar e-mail da última solicitação (usuário ou senha)"
-          disabled={enviando || salvando}
-          onClick={() => reenviarUltimoEmail(item, "usuarios")}
-        >
-          <Mail size={16} className={enviando ? "animate-pulse" : ""} />
-        </Acao>
-        <Acao title="Editar usuário" onClick={() => abrirEdicao(item, "usuarios")}><Pencil size={16} /></Acao>
-        <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item, "usuarios")}><Power size={16} /></Acao>
-        <Acao title="Excluir usuário permanentemente" variant="perigo" onClick={() => abrirExclusao(item, "usuarios")}><Trash2 size={16} /></Acao>
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Acao
+        title="Reenviar e-mail da última solicitação (usuário ou senha)"
+        disabled={enviando || salvando}
+        onClick={() => reenviarUltimoEmail(item, "usuarios")}
+      >
+        <Mail size={16} className={enviando ? "animate-pulse" : ""} />
+      </Acao>
+      <Acao title="Editar usuário" onClick={() => abrirEdicao(item, "usuarios")}><Pencil size={16} /></Acao>
+      <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item, "usuarios")}><Power size={16} /></Acao>
+      <Acao title="Excluir usuário permanentemente" variant="perigo" onClick={() => abrirExclusao(item, "usuarios")}><Trash2 size={16} /></Acao>
 
-        {temEmpresas && (
-          <div className="ml-1 flex items-center gap-1.5 border-l border-[#DAD7CD] pl-2 dark:border-[#34483A]">
-            <Acao
-              title="Selecionar e editar empresa deste usuário"
-              onClick={() => abrirEdicao(listaEmpresas[0], "empresas", listaEmpresas)}
-            >
-              <Building2 size={16} />
-            </Acao>
-            <Acao
-              title="Selecionar e ativar/inativar empresa deste usuário"
-              variant="aviso"
-              onClick={() => alterarStatus(listaEmpresas[0], "empresas", listaEmpresas)}
-            >
-              <Power size={16} />
-            </Acao>
-            <Acao
-              title="Selecionar e excluir empresa deste usuário"
-              variant="perigo"
-              onClick={() => abrirExclusao(listaEmpresas[0], "empresas", listaEmpresas)}
-            >
-              <Trash2 size={16} />
-            </Acao>
-          </div>
-        )}
-      </div>
-    );
-  };
-
-  const acoesEmpresa = (item) => (
-    <div className="flex items-center gap-2">
-      <Acao title={`Editar empresa #${item.id}`} onClick={() => abrirEdicao(item, "empresas")}><Pencil size={16} /></Acao>
-      <Acao title={item.status === "ativa" ? `Desativar empresa #${item.id}` : `Reativar empresa #${item.id}`} variant="aviso" onClick={() => alterarStatus(item, "empresas")}><Power size={16} /></Acao>
-      <Acao title={`Excluir empresa #${item.id} permanentemente`} variant="perigo" onClick={() => abrirExclusao(item, "empresas")}><Trash2 size={16} /></Acao>
+      {temEmpresas && listaEmpresas.length > 0 && (
+        <div className="ml-1 flex items-center gap-1.5 border-l border-[#DAD7CD] pl-2 dark:border-[#34483A]">
+          <Acao
+            title="Selecionar e editar empresa deste usuário"
+            onClick={() => abrirEdicao(listaEmpresas[0], "empresas", listaEmpresas)}
+          >
+            <Building2 size={16} />
+          </Acao>
+          <Acao
+            title="Selecionar e ativar/inativar empresa deste usuário"
+            variant="aviso"
+            onClick={() => alterarStatus(listaEmpresas[0], "empresas", listaEmpresas)}
+          >
+            <Power size={16} />
+          </Acao>
+          <Acao
+            title="Selecionar e excluir empresa deste usuário"
+            variant="perigo"
+            onClick={() => abrirExclusao(listaEmpresas[0], "empresas", listaEmpresas)}
+          >
+            <Trash2 size={16} />
+          </Acao>
+        </div>
+      )}
     </div>
   );
+};
+
+const acoesEmpresa = (item) => (
+  <div className="flex items-center gap-2">
+    <Acao title={`Editar empresa #${item.id}`} onClick={() => abrirEdicao(item, "empresas", dados)}><Pencil size={16} /></Acao>
+    <Acao title={item.status === "ativa" ? `Desativar empresa #${item.id}` : `Reativar empresa #${item.id}`} variant="aviso" onClick={() => alterarStatus(item, "empresas", dados)}><Power size={16} /></Acao>
+    <Acao title={`Excluir empresa #${item.id} permanentemente`} variant="perigo" onClick={() => abrirExclusao(item, "empresas", dados)}><Trash2 size={16} /></Acao>
+  </div>
+);
 
   const acoesAssinatura = (item) => {
     const enviando = enviandoEmailId === `assinaturas-${item.id}`;
