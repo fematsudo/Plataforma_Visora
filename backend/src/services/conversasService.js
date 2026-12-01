@@ -175,13 +175,19 @@ function limparRespostaCitada(texto = "") {
   const linhas = String(texto).replace(/\r\n/g, "\n").split("\n");
   const limpas = [];
 
-  for (const linha of linhas) {
-    const aparada = linha.trim();
-    if (/^em .* escre:\s*$/i.test(aparada)) break;
-    if (/^on .* wrote:\s*$/i.test(aparada)) break;
+  for (let i = 0; i < linhas.length; i++) {
+    const aparada = linhas[i].trim();
+    const proxima = (linhas[i + 1] || "").trim();
+    const blocoCabecalho = `${aparada} ${proxima}`.trim();
+
+    if (/^em\s+.+escreveu:\s*$/i.test(aparada)) break;
+    if (/^em\s+.+escreveu:\s*$/i.test(blocoCabecalho)) break;
+    if (/^on\s+.+wrote:\s*$/i.test(aparada)) break;
+    if (/^on\s+.+wrote:\s*$/i.test(blocoCabecalho)) break;
     if (/^-{2,}\s*mensagem original\s*-{2,}$/i.test(aparada)) break;
     if (/^>{1,}/.test(aparada)) continue;
-    limpas.push(linha);
+
+    limpas.push(linhas[i]);
   }
 
   return limpas.join("\n").trim() || String(texto).trim();
