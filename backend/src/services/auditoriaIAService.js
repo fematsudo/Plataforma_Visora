@@ -389,7 +389,7 @@ Responda exclusivamente com um objeto JSON:
         );
       }
 
-      if (transit || naoEncontrado || timeout) {
+      if (transit || naoEncontrado || timeout || obterStatus(erro) === 400) {
         if (temProximo) {
           console.warn(
             `[auditoria] Modelo ${modelo} falhou (${naoEncontrado ? "404/indisponível" : timeout ? "timeout" : "alta demanda/limite"}); tentando próximo modelo (${modelosCandidatos[i + 1]})...`
