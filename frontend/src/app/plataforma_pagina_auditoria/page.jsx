@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity,
   AlertTriangle,
@@ -1120,9 +1121,10 @@ export default function Page() {
         </div>
 
         {/* MODAL DE DETALHES */}
-        {selecionado && (
+        {selecionado &&
+          createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
+            className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 backdrop-blur-md sm:items-center sm:p-4"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) {
                 fecharDetalhes();
@@ -1133,7 +1135,7 @@ export default function Page() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="titulo-apontamento"
-              className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#DAD7CD] bg-white shadow-2xl dark:border-[#34483A] dark:bg-[#1C2920] sm:max-h-[90dvh] sm:rounded-2xl"
+              className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#DAD7CD] bg-white text-[#273B31] shadow-2xl dark:border-[#34483A] dark:bg-[#1C2920] dark:text-[#E5EDE5] sm:max-h-[90dvh] sm:rounded-2xl"
             >
               {/* CABEÇALHO DO MODAL */}
               <div className="flex items-start justify-between gap-3 border-b border-[#DAD7CD] p-4 dark:border-[#34483A] sm:p-5">
@@ -1354,7 +1356,8 @@ export default function Page() {
                 )}
               </div>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
 
         <FooterPlataforma />
