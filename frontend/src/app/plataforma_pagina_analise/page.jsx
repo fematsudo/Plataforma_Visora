@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import SidebarPlataforma from "@/components/SidebarPlataforma";
+import FooterPlataforma from "@/components/FooterPlataforma";
 import { buscarAnalisesFinanceiras } from "@/lib/api";
 import "../../styles/plataforma_pagina_analise.css";
 import {
@@ -1442,6 +1443,10 @@ export default function PlataformaPaginaAnalise() {
           </footer>
           </>)}
         </div>
+
+        <div className="mt-6">
+  <FooterPlataforma />
+</div>
       </main>
 
       {toast && (
