@@ -5,6 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import { autenticarUsuario } from "../middlewares/authMiddleware.js";
 import { autorizarAuditoria } from "../middlewares/auditoriaMiddleware.js";
 import { listarAuditoriaController, resumoAuditoriaController, historicoAuditoriaController, atualizarStatusAuditoriaController, executarAuditoriaController } from "../controllers/auditoriacontroller.js";
+import { enviarMensagemAuditoriaController } from "../controllers/auditoriaChatController.js";
 
 const router = Router();
 
@@ -20,6 +21,20 @@ const limitarAlteracoes = rateLimit({
 });
 
 router.use("/auditoria", autenticarUsuario);
+
+const limitarChatAuditoria = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    sucesso: false,
+    mensagem: "Muitas mensagens em pouco tempo. Aguarde um minuto.",
+  },
+});
+
+router.post("/auditoria/chat", limitarChatAuditoria, enviarMensagemAuditoriaController);
+
 router.get("/auditoria/:empresaId", autorizarAuditoria, listarAuditoriaController);
 router.get("/auditoria/:empresaId/resumo", autorizarAuditoria, resumoAuditoriaController);
 router.get("/auditoria/:empresaId/historico", autorizarAuditoria, historicoAuditoriaController);
