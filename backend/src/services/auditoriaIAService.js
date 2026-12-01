@@ -164,6 +164,7 @@ async function gerarConteudoComRetry(
       // Timeout não adianta repetir no mesmo modelo: passa para o próximo.
       if (
         erro?.ehTimeout ||
+        ehCotaExcedida(erro) ||
         !ehErroTransitorioGemini(erro) ||
         tentativa === maxTentativas
       ) {
@@ -378,6 +379,13 @@ Responda exclusivamente com um objeto JSON:
         throw erroHTTP(
           "A chave do Gemini é inválida, está restrita ou sem permissão. Verifique GEMINI_API_KEY no servidor.",
           502
+        );
+      }
+
+      if (ehCotaExcedida(erro)) {
+        throw erroHTTP(
+          "O limite de uso da chave Gemini foi atingido. Aguarde ou verifique a cota no Google AI Studio.",
+          429
         );
       }
 
