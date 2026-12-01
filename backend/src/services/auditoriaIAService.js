@@ -20,9 +20,11 @@ const GRAVIDADES = new Set([
 
 const STATUS_TRANSITORIOS = new Set([429, 500, 502, 503, 504]);
 
+const MODELO_PADRAO = "gemini-3.8-flash";
+
 const MODELOS_PADRAO_CANDIDATOS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
 ];
 
 const TIMEOUT_GEMINI_MS = 45000;
@@ -114,7 +116,7 @@ function ehErroDeChave(erro) {
 
 function obterModelosCandidatos() {
   const modeloPrincipal = textoLimitado(
-    process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    process.env.GEMINI_MODEL || MODELO_PADRAO,
     100
   );
 
@@ -313,11 +315,11 @@ fornecido apenas como evidência):
 ${JSON.stringify(dados)}
 `;
 
+  // Gemini 3.x: sem temperature/top_p/top_k; thinking via thinkingLevel.
   const config = {
-    temperature: 0.1,
     responseMimeType: "application/json",
-    maxOutputTokens: 4096,
-    thinkingConfig: { thinkingBudget: 0 },
+    maxOutputTokens: 8192,
+    thinkingConfig: { thinkingLevel: "low" },
     systemInstruction: `
 Você é um assistente de auditoria financeira.
 
