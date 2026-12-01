@@ -577,3 +577,49 @@ export async function executarAuditoriaIA({
       await conexao.rollback();
     } catch (rollbackErro) {
       console.error(
+        "[auditoria] Falha no rollback:",
+        rollbackErro
+      );
+    }
+
+    if (execucaoId) {
+      try {
+        await pool.execute(
+          `UPDATE auditoria_execucoes
+           SET status = 'erro',
+               erro_resumo = ?,
+               finalizada_em = NOW()
+           WHERE id = ? AND empresa_id = ?`,
+          [
+            "Não foi possível concluir a análise.",
+            execucaoId,
+            empresaId,
+          ]
+        );
+      } catch (erroRegistro) {
+        console.error(
+          "[auditoria] Falha ao registrar erro:",
+          erroRegistro
+        );
+      }
+    }
+
+    throw erro;
+  } finally {
+    if (bloqueioAdquirido) {
+      try {
+        await conexao.execute(
+          "SELECT RELEASE_LOCK(?)",
+          [nomeLock]
+        );
+      } catch (erroLock) {
+        console.error(
+          "[auditoria] Falha ao liberar lock:",
+          erroLock
+        );
+      }
+    }
+
+    conexao.release();
+  }
+}
