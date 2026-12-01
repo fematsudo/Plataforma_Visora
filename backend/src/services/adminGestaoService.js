@@ -123,7 +123,31 @@ export async function listarUsuariosAdmin(busca = "") {
          WHEN COUNT(ue.empresa_id) = 0 THEN 'sem_vinculo'
          WHEN SUM(CASE WHEN ue.status_vinculo = 'ativo' THEN 1 ELSE 0 END) > 0 THEN 'ativo'
          ELSE 'inativo'
-       END AS status_vinculo
+       END AS status_vinculo,
+       COALESCE(
+         (
+           SELECT JSON_ARRAYAGG(
+             JSON_OBJECT(
+               'id', e2.id,
+               'razao_social', e2.razao_social,
+               'documento_identificacao', e2.documento_identificacao,
+               'email_empresa', e2.email_empresa,
+               'telefone_empresa', e2.telefone_empresa,
+               'setor_atuacao', e2.setor_atuacao,
+               'porte_empresa', e2.porte_empresa,
+               'regime_tributario', e2.regime_tributario,
+               'perfil_risco', e2.perfil_risco,
+               'capital_inicial', e2.capital_inicial,
+               'status', e2.status,
+               'status_vinculo', ue2.status_vinculo
+             )
+           )
+           FROM usuario_empresa ue2
+           JOIN empresas e2 ON e2.id = ue2.empresa_id
+           WHERE ue2.usuario_id = u.id
+         ),
+         JSON_ARRAY()
+       ) AS empresas
      FROM usuarios u
      LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id
      LEFT JOIN empresas e ON e.id = ue.empresa_id
@@ -139,6 +163,7 @@ export async function listarUsuariosAdmin(busca = "") {
     total_empresas: Number(usuario.total_empresas),
     empresas_ativas: Number(usuario.empresas_ativas),
     empresas_inativas: Number(usuario.empresas_inativas),
+    empresas: typeof usuario.empresas === "string" ? JSON.parse(usuario.empresas) : (usuario.empresas || []),
   }));
 }
 
