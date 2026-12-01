@@ -1192,7 +1192,7 @@ if (carregandoPerfil || !token) {
               <div
                 className="
                   flex items-center
-                  justify-between gap-3
+                  justify-end gap-3
                   px-1 pt-1
                 "
               >
