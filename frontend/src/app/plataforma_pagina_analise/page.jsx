@@ -1666,22 +1666,7 @@ export default function PlataformaPaginaAnalise() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        document
-                          .getElementById("relatorios-visora")
-                          ?.scrollIntoView({ behavior: "smooth" })
-                      }
-                      onMouseDown={criarOndulacao}
-                      className="v-ondulacao group relative flex w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/20 active:scale-[0.98] @min-[900px]:w-auto"
-                    >
-                      Explorar relatórios
-                      <ArrowRight
-                        size={17}
-                        className="transition-transform duration-300 group-hover:translate-x-1"
-                      />
-                    </button>
+                   
                   </div>
                 </section>
               </Revelar>
