@@ -1196,45 +1196,8 @@ if (carregandoPerfil || !token) {
                   px-1 pt-1
                 "
               >
-                {/* ANEXO E MICROFONE */}
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled
-                    title="Anexos ainda não disponíveis"
-                    aria-label="Anexar arquivo"
-                    className="
-                      flex h-10 w-10
-                      cursor-not-allowed
-                      items-center justify-center
-                      rounded-xl
-                      text-[#738276]
-                      opacity-50
-                      dark:text-[#A3B18A]
-                    "
-                  >
-                    <Paperclip size={19} />
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled
-                    title="Microfone ainda não disponível"
-                    aria-label="Microfone"
-                    className="
-                      flex h-10 w-10
-                      cursor-not-allowed
-                      items-center justify-center
-                      rounded-xl
-                      text-[#738276]
-                      opacity-50
-                      dark:text-[#A3B18A]
-                    "
-                  >
-                    <Mic size={19} />
-                  </button>
-                </div>
+            
 
                 {/* BOTÃO ENVIAR */}
 
