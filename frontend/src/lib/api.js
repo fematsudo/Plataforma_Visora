@@ -1,11 +1,41 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
 
+let promessaEmpresaAtiva = null;
 
+export async function garantirEmpresaAtivaId(token) {
+  const atual = obterEmpresaAtivaId();
+  if (atual) return atual;
+  if (!token) return null;
 
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+  if (!promessaEmpresaAtiva) {
+    promessaEmpresaAtiva = (async () => {
+      try {
+        const resposta = await buscarEmpresasUsuario(token);
+        const lista = Array.isArray(resposta)
+          ? resposta
+          : resposta?.empresas || resposta?.dados || [];
 
+        const primeira = lista[0];
+        const id = Number(
+          primeira?.empresa_id ?? primeira?.id ?? primeira?.empresaId
+        );
 
+        if (Number.isSafeInteger(id) && id > 0) {
+          definirEmpresaAtivaId(id);
+          return id;
+        }
 
+        return null;
+      } catch {
+        return null;
+      } finally {
+        promessaEmpresaAtiva = null;
+      }
+    })();
+  }
+
+  return promessaEmpresaAtiva;
+}
 
 async function requisicao(endpoint, opcoes = {}) {
   const { token, ...config } = opcoes;
