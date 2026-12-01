@@ -168,10 +168,10 @@ export default function AdminGerenciamento() {
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
-  const [edicao, setEdicao] = useState(null);
+  const [edicao, setEdicao] = useState(null); // { item, tipo, listaEmpresas }
   const [form, setForm] = useState({});
-  const [exclusao, setExclusao] = useState(null);
-  const [mudancaStatus, setMudancaStatus] = useState(null);
+  const [exclusao, setExclusao] = useState(null); // { item, tipo, listaEmpresas }
+  const [mudancaStatus, setMudancaStatus] = useState(null); // { item, tipo, proximo, listaEmpresas }
   const [confirmacao, setConfirmacao] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [enviandoEmailId, setEnviandoEmailId] = useState(null);
@@ -290,21 +290,46 @@ export default function AdminGerenciamento() {
     }
   }
 
-  function abrirEdicao(item) { setForm({ ...item }); setEdicao(item); }
+  function abrirEdicao(item, tipo = aba, listaEmpresas = null) {
+    setErro("");
+    setForm({ ...item });
+    setEdicao({ item, tipo, listaEmpresas });
+  }
+
+  function selecionarEmpresaEdicao(empresaId) {
+    if (!edicao?.listaEmpresas) return;
+    const encontrada = edicao.listaEmpresas.find((emp) => String(emp.id) === String(empresaId));
+    if (encontrada) {
+      setForm({ ...encontrada });
+      setEdicao((prev) => ({ ...prev, item: encontrada }));
+    }
+  }
+
   function editar() {
     if (!edicao) return;
-    const campos = aba === "usuarios" ? camposUsuario : camposEmpresa;
+    const campos = edicao.tipo === "usuarios" ? camposUsuario : camposEmpresa;
     const payload = Object.fromEntries(campos.map(([k]) => [k, form[k] ?? null]));
-    executar(() => api(`/${aba}/${edicao.id}`, { method: "PATCH", body: JSON.stringify(payload) }));
+    executar(() => api(`/${edicao.tipo}/${edicao.item.id}`, { method: "PATCH", body: JSON.stringify(payload) }));
   }
-  function alterarStatus(item) {
-    const atual = aba === "usuarios" ? item.status_conta : item.status;
-    const proximo = aba === "usuarios"
+
+  function alterarStatus(item, tipo = aba, listaEmpresas = null) {
+    const atual = tipo === "usuarios" ? item.status_conta : item.status;
+    const proximo = tipo === "usuarios"
       ? (atual === "ativo" ? "inativo" : "ativo")
       : (atual === "ativa" ? "inativa" : "ativa");
     setErro("");
-    setMudancaStatus({ item, tipo: aba, proximo });
+    setMudancaStatus({ item, tipo, proximo, listaEmpresas });
   }
+
+  function selecionarEmpresaStatus(empresaId) {
+    if (!mudancaStatus?.listaEmpresas) return;
+    const encontrada = mudancaStatus.listaEmpresas.find((emp) => String(emp.id) === String(empresaId));
+    if (encontrada) {
+      const proximo = encontrada.status === "ativa" ? "inativa" : "ativa";
+      setMudancaStatus((prev) => ({ ...prev, item: encontrada, proximo }));
+    }
+  }
+
   function confirmarMudancaStatus() {
     if (!mudancaStatus) return;
     const { item, tipo, proximo } = mudancaStatus;
@@ -313,15 +338,33 @@ export default function AdminGerenciamento() {
       body: JSON.stringify({ status: proximo }),
     })).then((sucesso) => { if (sucesso) setMudancaStatus(null); });
   }
+
+  function abrirExclusao(item, tipo = aba, listaEmpresas = null) {
+    setErro("");
+    setConfirmacao("");
+    setExclusao({ item, tipo, listaEmpresas });
+  }
+
+  function selecionarEmpresaExclusao(empresaId) {
+    if (!exclusao?.listaEmpresas) return;
+    const encontrada = exclusao.listaEmpresas.find((emp) => String(emp.id) === String(empresaId));
+    if (encontrada) {
+      setConfirmacao("");
+      setExclusao((prev) => ({ ...prev, item: encontrada }));
+    }
+  }
+
   function cancelarAssinatura(item) {
     if (!window.confirm(`Cancelar a assinatura #${item.id}? Esta ação não pode ser desfeita pelo painel.`)) return;
     executar(() => api(`/assinaturas/${item.id}/cancelar`, { method: "PATCH" }));
   }
+
   function excluirRegistro() {
     if (!exclusao) return;
     const { item, tipo } = exclusao;
     executar(() => api(`/${tipo}/${item.id}`, { method: "DELETE", body: JSON.stringify({ confirmacao }) }));
   }
+
   function trocarAba(id) {
     setAba(id);
     setBusca("");
@@ -350,8 +393,11 @@ export default function AdminGerenciamento() {
 
   const acoesUsuario = (item) => {
     const enviando = enviandoEmailId === `usuarios-${item.id}`;
+    const listaEmpresas = Array.isArray(item.empresas) ? item.empresas : [];
+    const temEmpresas = listaEmpresas.length > 0;
+
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Acao
           title="Reenviar e-mail da última solicitação (usuário ou senha)"
           disabled={enviando || salvando}
@@ -359,18 +405,43 @@ export default function AdminGerenciamento() {
         >
           <Mail size={16} className={enviando ? "animate-pulse" : ""} />
         </Acao>
-        <Acao title="Editar usuário" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
-        <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
-        <Acao title="Excluir permanentemente" variant="perigo" onClick={() => { setExclusao({ item, tipo: "usuarios" }); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
+        <Acao title="Editar usuário" onClick={() => abrirEdicao(item, "usuarios")}><Pencil size={16} /></Acao>
+        <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item, "usuarios")}><Power size={16} /></Acao>
+        <Acao title="Excluir usuário permanentemente" variant="perigo" onClick={() => abrirExclusao(item, "usuarios")}><Trash2 size={16} /></Acao>
+
+        {temEmpresas && (
+          <div className="ml-1 flex items-center gap-1.5 border-l border-[#DAD7CD] pl-2 dark:border-[#34483A]">
+            <Acao
+              title="Selecionar e editar empresa deste usuário"
+              onClick={() => abrirEdicao(listaEmpresas[0], "empresas", listaEmpresas)}
+            >
+              <Building2 size={16} />
+            </Acao>
+            <Acao
+              title="Selecionar e ativar/inativar empresa deste usuário"
+              variant="aviso"
+              onClick={() => alterarStatus(listaEmpresas[0], "empresas", listaEmpresas)}
+            >
+              <Power size={16} />
+            </Acao>
+            <Acao
+              title="Selecionar e excluir empresa deste usuário"
+              variant="perigo"
+              onClick={() => abrirExclusao(listaEmpresas[0], "empresas", listaEmpresas)}
+            >
+              <Trash2 size={16} />
+            </Acao>
+          </div>
+        )}
       </div>
     );
   };
 
   const acoesEmpresa = (item) => (
     <div className="flex items-center gap-2">
-      <Acao title="Editar empresa" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
-      <Acao title={item.status === "ativa" ? "Desativar empresa" : "Reativar empresa"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
-      <Acao title="Excluir empresa permanentemente" variant="perigo" onClick={() => { setExclusao({ item, tipo: "empresas" }); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
+      <Acao title={`Editar empresa #${item.id}`} onClick={() => abrirEdicao(item, "empresas")}><Pencil size={16} /></Acao>
+      <Acao title={item.status === "ativa" ? `Desativar empresa #${item.id}` : `Reativar empresa #${item.id}`} variant="aviso" onClick={() => alterarStatus(item, "empresas")}><Power size={16} /></Acao>
+      <Acao title={`Excluir empresa #${item.id} permanentemente`} variant="perigo" onClick={() => abrirExclusao(item, "empresas")}><Trash2 size={16} /></Acao>
     </div>
   );
 
@@ -668,11 +739,32 @@ export default function AdminGerenciamento() {
         {edicao && (
           <Modal onClose={() => setEdicao(null)} disabled={salvando}>
             <div className="flex items-center justify-between border-b border-[#E4EAE1] px-6 py-4 dark:border-[#34483A]">
-              <h3 className="text-base font-bold">Editar {aba === "usuarios" ? "usuário" : "empresa"} #{edicao.id}</h3>
+              <h3 className="text-base font-bold">
+                Editar {edicao.tipo === "usuarios" ? "usuário" : "empresa"} #{edicao.item.id}
+                {edicao.tipo === "empresas" && edicao.item.razao_social ? ` — ${edicao.item.razao_social}` : ""}
+              </h3>
               <button type="button" onClick={() => setEdicao(null)} disabled={salvando} className="rounded-lg p-1 text-[#7B8C7D] hover:bg-[#F1F4EF]"><X size={18} /></button>
             </div>
             <div className="space-y-4 p-6">
-              {(aba === "usuarios" ? camposUsuario : camposEmpresa).map(([chave, rotulo]) => (
+              {edicao.listaEmpresas && edicao.listaEmpresas.length > 0 && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#526456] dark:text-[#B4C5B5]">
+                    Empresa selecionada
+                  </label>
+                  <select
+                    value={edicao.item.id}
+                    onChange={(e) => selecionarEmpresaEdicao(e.target.value)}
+                    className={campo}
+                  >
+                    {edicao.listaEmpresas.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        #{emp.id} — {emp.razao_social} ({emp.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {(edicao.tipo === "usuarios" ? camposUsuario : camposEmpresa).map(([chave, rotulo]) => (
                 <div key={chave}>
                   <label className="mb-1.5 block text-xs font-semibold text-[#526456] dark:text-[#B4C5B5]">{rotulo}</label>
                   {opcoes[chave] ? (
@@ -696,9 +788,38 @@ export default function AdminGerenciamento() {
         {mudancaStatus && (
           <Modal onClose={() => setMudancaStatus(null)} maxWidth="max-w-md" disabled={salvando}>
             <div className="space-y-4 p-6">
-              <h3 className="text-base font-bold">Alterar status</h3>
+              <h3 className="text-base font-bold">
+                Alterar status {mudancaStatus.tipo === "empresas" ? "da empresa" : "do usuário"}
+              </h3>
+              {mudancaStatus.listaEmpresas && mudancaStatus.listaEmpresas.length > 0 && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#526456] dark:text-[#B4C5B5]">
+                    Empresa selecionada
+                  </label>
+                  <select
+                    value={mudancaStatus.item.id}
+                    onChange={(e) => selecionarEmpresaStatus(e.target.value)}
+                    className={campo}
+                  >
+                    {mudancaStatus.listaEmpresas.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        #{emp.id} — {emp.razao_social} ({emp.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <p className={`text-sm ${muted}`}>
-                Deseja alterar o status de <strong className="text-[#273B31] dark:text-[#E5EDE5]">#{mudancaStatus.item.id}</strong> para <strong className="capitalize text-[#273B31] dark:text-[#E5EDE5]">{mudancaStatus.proximo}</strong>?
+                Deseja alterar o status de{" "}
+                <strong className="text-[#273B31] dark:text-[#E5EDE5]">
+                  #{mudancaStatus.item.id}
+                  {mudancaStatus.tipo === "empresas" && mudancaStatus.item.razao_social
+                    ? ` (${mudancaStatus.item.razao_social})`
+                    : mudancaStatus.item.nome_completo
+                      ? ` (${mudancaStatus.item.nome_completo})`
+                      : ""}
+                </strong>{" "}
+                para <strong className="capitalize text-[#273B31] dark:text-[#E5EDE5]">{mudancaStatus.proximo}</strong>?
               </p>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setMudancaStatus(null)} disabled={salvando} className={botaoNeutro}>Cancelar</button>
@@ -714,20 +835,41 @@ export default function AdminGerenciamento() {
               <h3 className="text-base font-bold text-rose-700 dark:text-rose-300">
                 Excluir {exclusao.tipo === "empresas" ? "empresa" : "usuário"} #{exclusao.item.id}
               </h3>
+              {exclusao.listaEmpresas && exclusao.listaEmpresas.length > 0 && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold text-[#526456] dark:text-[#B4C5B5]">
+                    Empresa selecionada
+                  </label>
+                  <select
+                    value={exclusao.item.id}
+                    onChange={(e) => selecionarEmpresaExclusao(e.target.value)}
+                    className={campo}
+                  >
+                    {exclusao.listaEmpresas.map((emp) => (
+                      <option key={emp.id} value={emp.id}>
+                        #{emp.id} — {emp.razao_social} ({emp.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <p className={`text-sm ${muted}`}>
                 {exclusao.tipo === "empresas" ? (
                   <>
                     Essa ação removerá permanentemente a empresa{" "}
                     <strong className="text-[#273B31] dark:text-[#E5EDE5]">
-                      {exclusao.item.razao_social || `#${exclusao.item.id}`}
+                      #{exclusao.item.id} — {exclusao.item.razao_social || "Sem razão social"}
                     </strong>{" "}
                     e todos os seus dados vinculados. Digite{" "}
                     <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
                   </>
                 ) : (
                   <>
-                    Essa ação é permanente. Digite{" "}
-                    <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
+                    Essa ação removerá permanentemente o usuário{" "}
+                    <strong className="text-[#273B31] dark:text-[#E5EDE5]">
+                      #{exclusao.item.id} — {exclusao.item.nome_completo || exclusao.item.nome_usuario}
+                    </strong>
+                    . Digite <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
                   </>
                 )}
               </p>
