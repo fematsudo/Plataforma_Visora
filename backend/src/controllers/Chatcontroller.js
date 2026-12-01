@@ -2,57 +2,200 @@ import { GoogleGenAI } from "@google/genai";
 import db from "../config/database.js";
 import { buscarDadosEmpresa } from "../services/DadosEmpresaService.js";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const MODELO_PADRAO = "gemini-3.8-flash";
 
-const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const MODELOS_PADRAO_CANDIDATOS = [
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+];
 
-function isErroAltaDemanda(erro) {
-  const status = Number(erro?.status ?? erro?.code);
-  const texto = String(erro?.message || "");
+const TIMEOUT_GEMINI_MS = 40000;
 
-  return (
-    status === 503 ||
-    status === 429 ||
-    texto.includes("503") ||
-    texto.includes("429") ||
-    texto.includes("UNAVAILABLE") ||
-    texto.includes("high demand")
-  );
-}
+let clienteGemini = null;
 
-async function gerarComRetry(params, tentativas = 4) {
-  let ultimoErro;
-
-  for (let i = 0; i < tentativas; i++) {
-    try {
-      return await ai.models.generateContent(params);
-    } catch (erro) {
-      ultimoErro = erro;
-      const ehUltima = i === tentativas - 1;
-
-      if (!isErroAltaDemanda(erro) || ehUltima) {
-        break;
-      }
-
-      const espera =
-        Math.min(6000, 1000 * 2 ** i) + Math.floor(Math.random() * 350);
-      await esperar(espera);
-    }
+function obterClienteGemini() {
+  if (!process.env.GEMINI_API_KEY) {
+    throw erroHTTP("A integração com o Gemini não está configurada.", 503);
   }
 
-  const modeloFallback = process.env.GEMINI_FALLBACK_MODEL;
-  if (
-    modeloFallback &&
-    params?.model !== modeloFallback &&
-    isErroAltaDemanda(ultimoErro)
-  ) {
-    return await ai.models.generateContent({
-      ...params,
-      model: modeloFallback,
+  if (!clienteGemini) {
+    clienteGemini = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
     });
   }
 
-  throw ultimoErro;
+  return clienteGemini;
+}
+
+function erroHTTP(mensagem, statusCode = 400) {
+  const erro = new Error(mensagem);
+  erro.statusCode = statusCode;
+  return erro;
+}
+
+const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function obterStatus(erro) {
+  return Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+}
+
+function comTimeout(promessa, ms) {
+  let timerId;
+
+  const timeoutPromessa = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      const erro = erroHTTP(
+        "O Vion demorou mais que o esperado. Tente novamente.",
+        503
+      );
+      erro.ehTimeout = true;
+      reject(erro);
+    }, ms);
+  });
+
+  return Promise.race([promessa, timeoutPromessa]).finally(() => {
+    clearTimeout(timerId);
+  });
+}
+
+function ehCota(erro) {
+  const status = obterStatus(erro);
+  const texto = String(erro?.message || "");
+
+  return (
+    status === 429 ||
+    texto.includes("RESOURCE_EXHAUSTED") ||
+    texto.includes('"code":429')
+  );
+}
+
+function ehTransitorio(erro) {
+  const status = obterStatus(erro);
+  const texto = String(erro?.message || "");
+
+  return (
+    [500, 502, 503, 504].includes(status) ||
+    texto.includes("UNAVAILABLE") ||
+    texto.includes("high demand") ||
+    texto.includes("overloaded") ||
+    texto.includes('"code":503')
+  );
+}
+
+function ehModeloNaoEncontrado(erro) {
+  const status = obterStatus(erro);
+  const texto = String(erro?.message || "");
+
+  return (
+    status === 404 ||
+    texto.includes("NOT_FOUND") ||
+    texto.includes("no longer available")
+  );
+}
+
+function ehErroDeChave(erro) {
+  const status = obterStatus(erro);
+  const texto = String(erro?.message || "");
+
+  return (
+    status === 401 ||
+    status === 403 ||
+    texto.includes("API key") ||
+    texto.includes("API_KEY_INVALID") ||
+    texto.includes("PERMISSION_DENIED")
+  );
+}
+
+function obterModelosCandidatos() {
+  const principal = (process.env.GEMINI_MODEL || MODELO_PADRAO).trim();
+
+  const extrasEnv = (process.env.GEMINI_MODEL_CANDIDATES || "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+
+  const extras = extrasEnv.length ? extrasEnv : MODELOS_PADRAO_CANDIDATOS;
+
+  const legado = (process.env.GEMINI_FALLBACK_MODEL || "").trim();
+
+  return [
+    ...new Set([principal, ...extras, ...(legado ? [legado] : [])]),
+  ];
+}
+
+async function gerarComFallback(ai, params) {
+  const modelos = obterModelosCandidatos();
+  let ultimoErro = null;
+
+  for (let i = 0; i < modelos.length; i++) {
+    const modelo = modelos[i];
+
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      try {
+        return await comTimeout(
+          ai.models.generateContent({ ...params, model: modelo }),
+          TIMEOUT_GEMINI_MS
+        );
+      } catch (erro) {
+        ultimoErro = erro;
+
+        console.error(
+          `[VION] Erro Gemini | modelo=${modelo} tentativa=${tentativa}/2 | status=${obterStatus(erro)} | timeout=${Boolean(erro?.ehTimeout)} | msg=${String(erro?.message || "").slice(0, 500)}`
+        );
+
+        // Chave inválida: trocar de modelo não resolve.
+        if (ehErroDeChave(erro) && !ehModeloNaoEncontrado(erro)) {
+          throw erroHTTP(
+            "A chave do Gemini é inválida ou está sem permissão. Verifique GEMINI_API_KEY no servidor.",
+            502
+          );
+        }
+
+        // Cota, modelo inexistente ou timeout: não repete, vai para o próximo modelo.
+        if (ehCota(erro) || ehModeloNaoEncontrado(erro) || erro?.ehTimeout) {
+          break;
+        }
+
+        // Sobrecarga temporária: uma segunda tentativa no mesmo modelo.
+        if (ehTransitorio(erro)) {
+          if (tentativa < 2) {
+            await esperar(1000 + Math.floor(Math.random() * 500));
+            continue;
+          }
+          break;
+        }
+
+        // Erro inesperado (ex.: 400 por parâmetro inválido).
+        throw erro;
+      }
+    }
+  }
+
+  if (ehCota(ultimoErro)) {
+    throw erroHTTP(
+      "O limite de uso da IA foi atingido. Aguarde um pouco e tente novamente.",
+      429
+    );
+  }
+
+  if (ultimoErro?.ehTimeout) {
+    throw erroHTTP(
+      "O Vion demorou mais que o esperado. Tente novamente.",
+      503
+    );
+  }
+
+  if (ehModeloNaoEncontrado(ultimoErro)) {
+    throw erroHTTP(
+      "O modelo de IA configurado não está disponível. Verifique GEMINI_MODEL no servidor.",
+      502
+    );
+  }
+
+  throw erroHTTP(
+    "O Vion está temporariamente indisponível devido à alta demanda. Tente novamente em instantes.",
+    503
+  );
 }
 
 function obterContexto(req) {
@@ -175,36 +318,20 @@ export async function enviarMensagem(req, res) {
       });
     }
 
-    if (!sessaoId) {
-      const titulo = textoMensagem.slice(0, 50);
+    let historico = [];
 
-      const [novaSessao] = await db.execute(
-        `INSERT INTO chat_sessoes
-          (usuario_id, empresa_id, titulo_conversa)
-         VALUES (?, ?, ?)`,
-        [usuarioId, empresaId, titulo]
+    if (sessaoId) {
+      const [linhas] = await db.execute(
+        `SELECT remetente, conteudo_texto
+         FROM chat_mensagens
+         WHERE sessao_id = ?
+         ORDER BY criado_em DESC, id DESC
+         LIMIT 20`,
+        [sessaoId]
       );
 
-      sessaoId = novaSessao.insertId;
+      historico = linhas.reverse();
     }
-
-    const [historico] = await db.execute(
-      `SELECT remetente, conteudo_texto
-       FROM chat_mensagens
-       WHERE sessao_id = ?
-       ORDER BY criado_em DESC, id DESC
-       LIMIT 20`,
-      [sessaoId]
-    );
-
-    historico.reverse();
-
-    await db.execute(
-      `INSERT INTO chat_mensagens
-        (sessao_id, remetente, conteudo_texto)
-       VALUES (?, 'usuario', ?)`,
-      [sessaoId, textoMensagem]
-    );
 
     const contents = [
       ...historico.map((item) => ({
@@ -278,20 +405,50 @@ export async function enviarMensagem(req, res) {
     ${JSON.stringify(dadosEmpresa, null, 2)}
     `;
 
-    const resultado = await gerarComRetry({
-      model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    const ai = obterClienteGemini();
+
+    // Gemini 3.x: sem temperature; thinking controlado por thinkingLevel.
+    const resultado = await gerarComFallback(ai, {
       contents,
-      config: { temperature: 0.3, systemInstruction },
+      config: {
+        maxOutputTokens: 4096,
+        thinkingConfig: { thinkingLevel: "low" },
+        systemInstruction,
+      },
     });
 
-    const resposta = typeof resultado?.text === "string" ? resultado.text.trim() : "";
+    const resposta =
+      typeof resultado?.text === "string" ? resultado.text.trim() : "";
 
     if (!resposta) {
       return res.status(502).json({
         erro: "O Vion não conseguiu gerar uma resposta. Tente novamente.",
+        mensagem: "O Vion não conseguiu gerar uma resposta. Tente novamente.",
         sessao_id: sessaoId,
       });
     }
+
+    // Só grava depois que a IA respondeu, para não deixar mensagens
+    // soltas ou conversas vazias quando a IA falha.
+    if (!sessaoId) {
+      const titulo = textoMensagem.slice(0, 50);
+
+      const [novaSessao] = await db.execute(
+        `INSERT INTO chat_sessoes
+          (usuario_id, empresa_id, titulo_conversa)
+         VALUES (?, ?, ?)`,
+        [usuarioId, empresaId, titulo]
+      );
+
+      sessaoId = novaSessao.insertId;
+    }
+
+    await db.execute(
+      `INSERT INTO chat_mensagens
+        (sessao_id, remetente, conteudo_texto)
+       VALUES (?, 'usuario', ?)`,
+      [sessaoId, textoMensagem]
+    );
 
     await db.execute(
       `INSERT INTO chat_mensagens
@@ -308,19 +465,19 @@ export async function enviarMensagem(req, res) {
   } catch (erro) {
     console.error("[VION] Erro ao enviar mensagem:", erro);
 
-    if (isErroAltaDemanda(erro)) {
-      return res.status(503).json({
+    if (erro?.statusCode) {
+      return res.status(erro.statusCode).json({
         sucesso: false,
-        erro:
-          "O Vion está temporariamente indisponível devido à alta demanda. Tente novamente em instantes.",
-        mensagem:
-          "O Vion está temporariamente indisponível devido à alta demanda. Tente novamente em instantes.",
+        erro: erro.message,
+        mensagem: erro.message,
         sessao_id: sessaoId,
       });
     }
 
     return res.status(500).json({
+      sucesso: false,
       erro: "Não foi possível processar sua mensagem.",
+      mensagem: "Não foi possível processar sua mensagem.",
       sessao_id: sessaoId,
     });
   }
