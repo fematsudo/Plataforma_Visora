@@ -6,7 +6,7 @@ const ai = new GoogleGenAI({
 });
 
 
-const MODELOS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || "gemini-3.8-flash")
+const MODELOS = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || "gemini-2.5-flash")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
