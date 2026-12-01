@@ -123,31 +123,7 @@ export async function listarUsuariosAdmin(busca = "") {
          WHEN COUNT(ue.empresa_id) = 0 THEN 'sem_vinculo'
          WHEN SUM(CASE WHEN ue.status_vinculo = 'ativo' THEN 1 ELSE 0 END) > 0 THEN 'ativo'
          ELSE 'inativo'
-       END AS status_vinculo,
-       COALESCE(
-         (
-           SELECT JSON_ARRAYAGG(
-             JSON_OBJECT(
-               'id', e2.id,
-               'razao_social', e2.razao_social,
-               'documento_identificacao', e2.documento_identificacao,
-               'email_empresa', e2.email_empresa,
-               'telefone_empresa', e2.telefone_empresa,
-               'setor_atuacao', e2.setor_atuacao,
-               'porte_empresa', e2.porte_empresa,
-               'regime_tributario', e2.regime_tributario,
-               'perfil_risco', e2.perfil_risco,
-               'capital_inicial', e2.capital_inicial,
-               'status', e2.status,
-               'status_vinculo', ue2.status_vinculo
-             )
-           )
-           FROM usuario_empresa ue2
-           JOIN empresas e2 ON e2.id = ue2.empresa_id
-           WHERE ue2.usuario_id = u.id
-         ),
-         JSON_ARRAY()
-       ) AS empresas
+       END AS status_vinculo
      FROM usuarios u
      LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id
      LEFT JOIN empresas e ON e.id = ue.empresa_id
@@ -158,12 +134,60 @@ export async function listarUsuariosAdmin(busca = "") {
     [q, q, q]
   );
 
+  if (!rows.length) return [];
+
+  const usuarioIds = rows.map((u) => u.id);
+  const placeholders = usuarioIds.map(() => "?").join(",");
+
+  const [vinculos] = await pool.execute(
+    `SELECT
+       ue.usuario_id,
+       ue.status_vinculo,
+       e.id,
+       e.razao_social,
+       e.documento_identificacao,
+       e.email_empresa,
+       e.telefone_empresa,
+       e.setor_atuacao,
+       e.porte_empresa,
+       e.regime_tributario,
+       e.perfil_risco,
+       e.capital_inicial,
+       e.status
+     FROM usuario_empresa ue
+     JOIN empresas e ON e.id = ue.empresa_id
+     WHERE ue.usuario_id IN (${placeholders})
+     ORDER BY e.id DESC`,
+    usuarioIds
+  );
+
+  const empresasPorUsuario = new Map();
+  for (const v of vinculos) {
+    if (!empresasPorUsuario.has(v.usuario_id)) {
+      empresasPorUsuario.set(v.usuario_id, []);
+    }
+    empresasPorUsuario.get(v.usuario_id).push({
+      id: v.id,
+      razao_social: v.razao_social,
+      documento_identificacao: v.documento_identificacao,
+      email_empresa: v.email_empresa,
+      telefone_empresa: v.telefone_empresa,
+      setor_atuacao: v.setor_atuacao,
+      porte_empresa: v.porte_empresa,
+      regime_tributario: v.regime_tributario,
+      perfil_risco: v.perfil_risco,
+      capital_inicial: v.capital_inicial,
+      status: v.status,
+      status_vinculo: v.status_vinculo,
+    });
+  }
+
   return rows.map((usuario) => ({
     ...usuario,
     total_empresas: Number(usuario.total_empresas),
     empresas_ativas: Number(usuario.empresas_ativas),
     empresas_inativas: Number(usuario.empresas_inativas),
-    empresas: typeof usuario.empresas === "string" ? JSON.parse(usuario.empresas) : (usuario.empresas || []),
+    empresas: empresasPorUsuario.get(usuario.id) || [],
   }));
 }
 
