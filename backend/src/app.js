@@ -2,7 +2,6 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import { pool } from "./config/database.js";
 
 import { errorHandler } from "./middlewares/errorHandler.js";
 import healthRoutes from "./routes/healthRoutes.js";
@@ -55,18 +54,6 @@ app.get("/", (request, response) => {
     message: "API do projeto base",
   });
 });
-
-// TEMPORÁRIO: investigar status real na tabela assinaturas
-(async () => {
-  try {
-    const [rows] = await pool.query(
-      "SELECT * FROM assinaturas ORDER BY id DESC"
-    );
-    console.log("[DEBUG ASSINATURAS]", JSON.stringify(rows));
-  } catch (err) {
-    console.error("[DEBUG ASSINATURAS ERRO]", err.message);
-  }
-})();
 
 const limitarRecuperacaoCredenciais = rateLimit({
   windowMs: 15 * 60 * 1000,
