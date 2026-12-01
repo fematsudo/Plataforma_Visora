@@ -14,6 +14,7 @@ import {
 } from "recharts";
 
 import SidebarPlataforma from "@/components/SidebarPlataforma";
+import FooterPlataforma from "@/components/FooterPlataforma";
 
 import {
   buscarEmpresaContabil,
@@ -3499,6 +3500,10 @@ function ConteudoInformacoesContabeis() {
               </>
             )}
           </section>
+        </div>
+
+        <div className="-mx-3 -mb-12 mt-10 sm:-mx-5 lg:-mx-8">
+          <FooterPlataforma />
         </div>
       </main>
 
