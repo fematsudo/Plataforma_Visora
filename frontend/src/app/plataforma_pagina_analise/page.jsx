@@ -13,9 +13,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   ChevronDown,
+  ChevronRight,
   Sparkles,
   CalendarDays,
-  Download,
   CircleDollarSign,
   Landmark,
   ReceiptText,
@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Eye,
   X,
+  Target,
   CheckCircle2,
 } from "lucide-react";
 
@@ -140,96 +141,6 @@ function criarOndulacao(evento) {
   setTimeout(() => onda.remove(), 700);
 }
 
-function MetaMensal({ atingido, meta, formatarMoeda }) {
-  const [ref, visivel] = useRevelar();
-  const percentual = meta > 0 ? Math.min((atingido / meta) * 100, 100) : 0;
-  const animado = useContador(percentual, visivel, 1800);
-
-  const raio = 54;
-  const circunferencia = 2 * Math.PI * raio;
-  const marcos = [25, 50, 75, 100];
-
-  return (
-    <article
-      ref={ref}
-      onMouseMove={acompanharMouse}
-      className="v-spot v-card-brilho transform-gpu rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-[opacity,transform] duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
-      style={{ opacity: visivel ? 1 : 0, transform: visivel ? "translateY(0)" : "translateY(24px)" }}
-    >
-      <h2 className="text-base font-semibold text-[#273B31] dark:text-[#E5EDE5]">
-        Meta de receita
-      </h2>
-      <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
-        Progresso do mês atual
-      </p>
-
-      <div className="relative mx-auto mt-5 h-40 w-40">
-        <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90" aria-hidden="true">
-          <circle
-            cx="64"
-            cy="64"
-            r={raio}
-            fill="none"
-            strokeWidth="10"
-            className="stroke-[#E8EDE4] dark:stroke-[#293B2E]"
-          />
-          <circle
-            cx="64"
-            cy="64"
-            r={raio}
-            fill="none"
-            strokeWidth="10"
-            strokeLinecap="round"
-            strokeDasharray={circunferencia}
-            strokeDashoffset={circunferencia * (1 - animado / 100)}
-            className="v-anel-brilho stroke-[#588157] dark:stroke-[#A3B18A]"
-          />
-        </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-3xl font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
-            {Math.round(animado)}%
-          </span>
-          <span className="text-xs text-[#788579] dark:text-[#B1BEB2]">da meta</span>
-        </div>
-      </div>
-
-      <div className="mt-5 flex justify-between gap-2">
-        {marcos.map((marco) => {
-          const atingiu = animado >= marco - 0.5;
-          return (
-            <span
-              key={marco}
-              className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors duration-300 ${
-                atingiu
-                  ? "v-marco-ativo bg-[#E6F0E4] text-[#3D7145] dark:bg-[#293F2D] dark:text-[#A3D19B]"
-                  : "bg-[#F2F4EF] text-[#89958B] dark:bg-[#233229] dark:text-[#91A093]"
-              }`}
-            >
-              {marco}%
-            </span>
-          );
-        })}
-      </div>
-
-      <div className="mt-5 space-y-1.5 border-t border-[#DAD7CD]/70 pt-4 text-sm dark:border-[#344E41]">
-        <div className="flex justify-between text-[#66756A] dark:text-[#B1BEB2]">
-          <span>Realizado</span>
-          <span className="font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
-            {formatarMoeda(atingido)}
-          </span>
-        </div>
-        <div className="flex justify-between text-[#66756A] dark:text-[#B1BEB2]">
-          <span>Falta para a meta</span>
-          <span className="font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
-            {formatarMoeda(Math.max(meta - atingido, 0))}
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
-
 function AtividadeRecente({ atividades = [] }) {
   const [filtro, setFiltro] = useState("todas");
 
@@ -244,11 +155,11 @@ function AtividadeRecente({ atividades = [] }) {
   return (
     <article
       onMouseMove={acompanharMouse}
-      className="v-spot v-card-brilho h-full rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out hover:-translate-y-1 hover:shadow-lg hover:shadow-[#344E41]/5 dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
+      className="v-spot v-card-brilho h-full min-w-0 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-shadow duration-300 hover:shadow-lg hover:shadow-[#344E41]/5 dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
     >
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+      <div className="mb-6 flex flex-col gap-4 @min-[520px]:flex-row @min-[520px]:items-start @min-[520px]:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-[#273B31] dark:text-[#E5EDE5]">
             Atividade recente
           </h2>
           <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -256,12 +167,19 @@ function AtividadeRecente({ atividades = [] }) {
           </p>
         </div>
 
-        <div className="flex gap-1.5 rounded-xl bg-[#F2F4EF] p-1 dark:bg-[#233229]">
+        <div
+          role="tablist"
+          aria-label="Filtrar atividades"
+          className="flex w-full shrink-0 gap-1 rounded-xl bg-[#F2F4EF] p-1 dark:bg-[#233229] @min-[520px]:w-auto"
+        >
           {filtros.map((item) => (
             <button
               key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={filtro === item.id}
               onClick={() => setFiltro(item.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-300 ${
+              className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-300 @min-[520px]:flex-none ${
                 filtro === item.id
                   ? "bg-white text-[#344E41] shadow-sm dark:bg-[#344E41] dark:text-[#E5EDE5]"
                   : "text-[#788579] hover:text-[#344E41] dark:text-[#B1BEB2] dark:hover:text-[#E5EDE5]"
@@ -277,7 +195,7 @@ function AtividadeRecente({ atividades = [] }) {
         <span className="absolute bottom-2 left-[19px] top-2 w-px bg-[#DAD7CD] dark:bg-[#344E41]" />
 
         {lista.length === 0 && (
-          <li className="relative text-sm text-[#788579] dark:text-[#B1BEB2]">
+          <li className="relative pl-14 text-sm text-[#788579] dark:text-[#B1BEB2]">
             Nenhuma atividade encontrada no período.
           </li>
         )}
@@ -302,15 +220,17 @@ function AtividadeRecente({ atividades = [] }) {
               </span>
 
               <div className="min-w-0 flex-1 pt-0.5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <p className="min-w-0 break-words text-sm font-semibold text-[#273B31] dark:text-[#E5EDE5]">
                     {item.titulo}
                   </p>
                   <span className="shrink-0 text-xs text-[#89958B] dark:text-[#91A093]">
-                    {item.data ? new Date(`${item.data}T12:00:00`).toLocaleDateString("pt-BR") : "—"}
+                    {item.data
+                      ? new Date(`${item.data}T12:00:00`).toLocaleDateString("pt-BR")
+                      : "—"}
                   </span>
                 </div>
-                <p className="mt-0.5 text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                <p className="mt-0.5 break-words text-sm text-[#66756A] dark:text-[#B1BEB2]">
                   {item.detalhe}
                 </p>
               </div>
@@ -402,7 +322,7 @@ function CartaoIndicador({ item, indice, formatarMoeda }) {
     <article
       ref={ref}
       onMouseMove={acompanharMouse}
-      className="v-spot v-card-brilho group relative min-w-0 transform-gpu rounded-2xl border border-[#DAD7CD]/80 bg-white/80 p-5 shadow-sm transition-[opacity,transform,box-shadow,border-color] duration-700 ease-out hover:border-[#A3B18A] hover:shadow-lg hover:shadow-[#344E41]/5 dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 dark:hover:border-[#588157]"
+      className="v-spot v-card-brilho group relative min-w-0 transform-gpu overflow-hidden rounded-2xl border border-[#DAD7CD]/80 bg-white/80 p-5 shadow-sm transition-[opacity,transform,box-shadow,border-color] duration-700 ease-out hover:border-[#A3B18A] hover:shadow-lg hover:shadow-[#344E41]/5 dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 dark:hover:border-[#588157]"
       style={{
         "--atraso": `${atraso}ms`,
         transitionDelay: `${atraso}ms`,
@@ -412,13 +332,13 @@ function CartaoIndicador({ item, indice, formatarMoeda }) {
     >
       <div className="absolute bottom-0 left-0 h-1 w-full origin-left scale-x-0 bg-gradient-to-r from-[#344E41] via-[#588157] to-[#A3B18A] transition-transform duration-300 group-hover:scale-x-100" />
 
-      <div className="mb-5 flex items-start justify-between">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 dark:bg-[#293B2E] dark:text-[#A3B18A]">
+      <div className="mb-5 flex items-start justify-between gap-2">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 dark:bg-[#293B2E] dark:text-[#A3B18A]">
           <Icone size={21} strokeWidth={1.8} />
         </div>
 
         <span
-          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+          className={`flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
             item.positivo
               ? "bg-[#E6F0E4] text-[#3D7145] dark:bg-[#293F2D] dark:text-[#A3D19B]"
               : "bg-[#F5E9DF] text-[#A45B35] dark:bg-[#453126] dark:text-[#E6B18F]"
@@ -427,23 +347,21 @@ function CartaoIndicador({ item, indice, formatarMoeda }) {
           {item.positivo ? (
             <ArrowUpRight
               size={14}
-              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              className="shrink-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
             />
           ) : (
             <ArrowDownRight
               size={14}
-              className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+              className="shrink-0 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:translate-y-0.5"
             />
           )}
-          {item.variacao}
+          <span className="truncate">{item.variacao}</span>
         </span>
       </div>
 
-      <p className="text-sm font-medium text-[#66756A] dark:text-[#B1BEB2]">
-        {item.titulo}
-      </p>
+      <p className="text-sm font-medium text-[#66756A] dark:text-[#B1BEB2]">{item.titulo}</p>
 
-      <p className="mt-2 break-words text-xl font-semibold tabular-nums tracking-tight text-[#273B31] dark:text-[#E5EDE5] @min-[530px]:text-2xl sm:text-3xl">
+      <p className="mt-2 break-words text-xl font-semibold tabular-nums tracking-tight text-[#273B31] dark:text-[#E5EDE5] @min-[530px]:text-2xl @min-[1500px]:text-3xl">
         {texto}
       </p>
 
@@ -467,6 +385,9 @@ const OPCOES_PERIODOS = [
 ];
 const coresCustos = ["#344E41", "#588157", "#7E9971", "#A3B18A", "#C8D5B9"];
 const numero = (valor) => Number(valor) || 0;
+
+const formatarEixo = (valor) =>
+  Math.abs(valor) >= 1000 ? `${Math.round(valor / 1000)} mil` : String(Math.round(valor));
 
 function obterToken() {
   if (typeof window === "undefined") return null;
@@ -713,12 +634,12 @@ export default function PlataformaPaginaAnalise() {
   }, []);
 
   const [periodo, setPeriodo] = useState("Últimos 6 meses");
-  const [exportando, setExportando] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(null);
   const [custoAtivo, setCustoAtivo] = useState(null);
   const [insightAtual, setInsightAtual] = useState(0);
   const [carregando, setCarregando] = useState(true);
-  const [toast, setToast] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
+  const botaoFecharRef = useRef(null);
 
   const [analises, setAnalises] = useState(null);
   const [erroAnalises, setErroAnalises] = useState("");
@@ -747,7 +668,7 @@ export default function PlataformaPaginaAnalise() {
     return () => {
       ativo = false;
     };
-  }, [periodo]);
+  }, [periodo, tentativa]);
 
   const trocarPeriodo = (novo) => {
     setRelatorioAberto(null);
@@ -858,23 +779,13 @@ export default function PlataformaPaginaAnalise() {
     const overflowAnterior = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", aoPressionar);
+    botaoFecharRef.current?.focus();
 
     return () => {
       document.body.style.overflow = overflowAnterior;
       window.removeEventListener("keydown", aoPressionar);
     };
   }, [relatorioAberto]);
-
-  const exportar = () => {
-    if (exportando || carregando || erroAnalises || !analises) return;
-    setExportando(true);
-    setTimeout(() => {
-      setExportando(false);
-      setToast("Preparando impressão do relatório");
-      setTimeout(() => setToast(null), 3500);
-      window.print();
-    }, 900);
-  };
 
   const estiloTooltip = {
     borderRadius: "12px",
@@ -885,18 +796,20 @@ export default function PlataformaPaginaAnalise() {
   };
 
   const insight = insights[insightAtual % insights.length];
+  const semMovimento =
+    analises && dados.every((d) => numero(d.receitas) === 0 && numero(d.despesas) === 0);
 
   return (
     <div className="v-pagina-analise v-fundo-animado relative flex min-h-screen flex-col overflow-x-clip bg-[#F2F2F2] text-[#273B31] transition-colors duration-300 dark:bg-[#111A14] dark:text-[#E5EDE5]">
       {/* Camada decorativa contida dentro da altura da página */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute inset-0 opacity-[0.18] [background-image:radial-gradient(#7E9971_0.8px,transparent_0.8px)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_82%)] dark:opacity-[0.12]" />
-        <div className="absolute -right-28 top-[900px] h-80 w-80 rounded-full border border-[#7E9971]/20 dark:border-[#A3B18A]/15" />
-        <div className="absolute -left-24 top-[1450px] h-64 w-64 rounded-full border border-[#588157]/15 dark:border-[#A3B18A]/10" />
-        <div className="absolute right-[8%] top-[350px] h-28 w-28 animate-[spin_55s_linear_infinite] rounded-full border border-dashed border-[#7E9971]/20 dark:border-[#A3B18A]/15" />
+        <div className="absolute -right-28 top-[900px] hidden h-80 w-80 rounded-full border border-[#7E9971]/20 dark:border-[#A3B18A]/15 sm:block" />
+        <div className="absolute -left-24 top-[1450px] hidden h-64 w-64 rounded-full border border-[#588157]/15 dark:border-[#A3B18A]/10 sm:block" />
+        <div className="absolute right-[8%] top-[350px] hidden h-28 w-28 animate-[spin_55s_linear_infinite] rounded-full border border-dashed border-[#7E9971]/20 dark:border-[#A3B18A]/15 md:block" />
         <div className="absolute left-[12%] top-[1120px] h-3 w-3 animate-pulse rounded-full bg-[#7E9971]/35 shadow-[0_0_0_9px_rgba(126,153,113,0.06)]" />
         <div className="absolute right-[18%] top-[1680px] h-2 w-2 animate-pulse rounded-full bg-[#588157]/35 shadow-[0_0_0_8px_rgba(88,129,87,0.06)] [animation-delay:900ms]" />
-        <div className="absolute left-[42%] top-[2200px] h-40 w-40 animate-[pulse_8s_ease-in-out_infinite] rounded-full border border-[#A3B18A]/15" />
+        <div className="absolute left-[42%] top-[2200px] hidden h-40 w-40 animate-[pulse_8s_ease-in-out_infinite] rounded-full border border-[#A3B18A]/15 md:block" />
 
         {/* Auras decorativas */}
         <div className="v-flutuar absolute -top-40 left-[20%] h-[430px] w-[430px] rounded-full bg-[#A3B18A]/20 blur-[110px] dark:bg-[#588157]/15" />
@@ -1020,24 +933,26 @@ export default function PlataformaPaginaAnalise() {
 
       <main
         style={{ visibility: sidebarSincronizada ? "visible" : "hidden" }}
-        className={`relative z-10 ml-[70px] flex min-w-0 flex-1 flex-col pt-8 md:ml-[82px] ${
+        className={`relative z-10 ml-[70px] flex min-w-0 flex-1 flex-col pt-6 sm:pt-8 md:ml-[82px] ${
           animarMargemAoClicar ? "transition-[margin-left] duration-300 ease-in-out" : "transition-none"
         } ${collapsed ? "lg:ml-[82px]" : "lg:ml-[270px]"}`}
       >
         <div className="@container mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-3 sm:px-5 lg:px-8">
           {/* Cabeçalho */}
-          <header className="mb-9 flex min-w-0 flex-col justify-between gap-5 @min-[1050px]:flex-row @min-[1050px]:items-center">
-            <div>
-              <div
-                className="v-entrada mb-3 flex items-center gap-2 text-sm font-medium text-[#588157] dark:text-[#A3B18A]"
+          <header className="mb-8 flex min-w-0 flex-col justify-between gap-5 sm:mb-9 @min-[1050px]:flex-row @min-[1050px]:items-end">
+            <div className="min-w-0">
+              <nav
+                aria-label="Você está em"
+                className="v-entrada mb-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[#588157] dark:text-[#A3B18A]"
                 style={{ "--atraso": "50ms" }}
               >
-                <ChartNoAxesCombined size={17} />
-                <span>VISORA / ANÁLISES</span>
-              </div>
+                <span className="opacity-80">Plataforma</span>
+                <ChevronRight size={15} aria-hidden="true" />
+                <span aria-current="page">Análises</span>
+              </nav>
 
               <h1
-                className="relative flex flex-wrap items-baseline gap-x-3 !border-0 !border-l-0 text-2xl font-bold leading-[1.05] tracking-tight text-[#263D32] before:!hidden after:!hidden dark:text-[#E5EDE5] @min-[440px]:text-4xl @min-[750px]:text-5xl @min-[1150px]:text-6xl"
+                className="v-entrada relative flex flex-wrap items-baseline gap-x-3 !border-0 !border-l-0 text-3xl font-bold leading-[1.1] tracking-tight text-[#263D32] before:!hidden after:!hidden dark:text-[#E5EDE5] @min-[440px]:text-4xl @min-[750px]:text-5xl @min-[1150px]:text-6xl"
                 style={{
                   "--atraso": "150ms",
                   borderLeft: "none",
@@ -1046,7 +961,7 @@ export default function PlataformaPaginaAnalise() {
                 }}
               >
                 <span>Análises</span>
-                <span className="bg-gradient-to-r from-[#A3B18A] to-[#588157] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-[#A3B18A] to-[#588157] bg-clip-text pb-1 text-transparent">
                   financeiras
                 </span>
               </h1>
@@ -1055,25 +970,26 @@ export default function PlataformaPaginaAnalise() {
                 className="v-entrada mt-2 max-w-xl text-sm leading-6 text-[#66756A] dark:text-[#B1BEB2] sm:text-base"
                 style={{ "--atraso": "280ms" }}
               >
-                Acompanhe seus resultados e transforme dados em decisões mais
-                inteligentes.
+                Bem-vinda à Visora. Acompanhe seus resultados e transforme dados em decisões
+                mais inteligentes.
               </p>
             </div>
 
             <div
-              className="v-entrada flex min-w-0 flex-wrap items-center gap-3"
+              className="v-entrada flex w-full min-w-0 items-center @min-[1050px]:w-auto"
               style={{ "--atraso": "380ms" }}
             >
-              <div className="relative">
+              <div className="relative w-full @min-[1050px]:w-auto">
                 <CalendarDays
                   size={17}
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#588157] dark:text-[#A3B18A]"
                 />
 
                 <select
+                  aria-label="Período de análise"
                   value={periodo}
                   onChange={(evento) => trocarPeriodo(evento.target.value)}
-                  className="min-h-11 max-w-full appearance-none rounded-xl border border-[#DAD7CD] bg-white/80 py-2.5 pl-10 pr-10 text-sm font-medium text-[#344E41] outline-none transition hover:border-[#A3B18A] focus:border-[#588157] dark:border-[#344E41] dark:bg-[#1C2920] dark:text-[#E5EDE5]"
+                  className="min-h-11 w-full appearance-none rounded-xl border border-[#DAD7CD] bg-white/80 py-2.5 pl-10 pr-10 text-sm font-medium text-[#344E41] outline-none transition hover:border-[#A3B18A] focus:border-[#588157] dark:border-[#344E41] dark:bg-[#1C2920] dark:text-[#E5EDE5] @min-[1050px]:w-auto @min-[1050px]:min-w-[210px]"
                 >
                   {OPCOES_PERIODOS.map((opcao) => (
                     <option key={opcao}>{opcao}</option>
@@ -1091,32 +1007,47 @@ export default function PlataformaPaginaAnalise() {
           {erroAnalises && (
             <div
               role="alert"
-              className="mb-6 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200"
+              className="mb-6 flex flex-col gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200 sm:flex-row sm:items-center sm:justify-between"
             >
-              Não foi possível carregar as informações financeiras: {erroAnalises}
+              <span className="min-w-0 break-words">
+                Não foi possível carregar as informações financeiras: {erroAnalises}
+              </span>
+              <button
+                type="button"
+                onClick={() => setTentativa((n) => n + 1)}
+                className="shrink-0 rounded-lg border border-red-300 bg-white/70 px-3 py-1.5 text-xs font-medium transition hover:bg-white dark:border-red-900 dark:bg-transparent dark:hover:bg-red-950/50"
+              >
+                Tentar novamente
+              </button>
             </div>
           )}
+
           {carregando && (
-            <p role="status" className="mb-5 text-sm text-[#66756A] dark:text-[#B1BEB2]">
-              Atualizando suas informações financeiras...
+            <>
+              <p role="status" className="mb-5 text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                Atualizando suas informações financeiras...
+              </p>
+              <div className="mb-10 grid grid-cols-1 gap-4 @min-[530px]:grid-cols-2 @min-[1100px]:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="v-esqueleto h-44 rounded-2xl" />
+                ))}
+              </div>
+            </>
+          )}
+
+          {!carregando && !erroAnalises && semMovimento && (
+            <p className="mb-5 rounded-xl border border-[#DAD7CD] bg-white/60 p-4 text-sm text-[#66756A] dark:border-[#344E41] dark:bg-[#1C2920]/60 dark:text-[#B1BEB2]">
+              Nenhuma receita ou despesa realizada encontrada neste período.
             </p>
           )}
-          {!carregando &&
-            !erroAnalises &&
-            analises &&
-            dados.every((d) => numero(d.receitas) === 0 && numero(d.despesas) === 0) && (
-              <p className="mb-5 rounded-xl border border-[#DAD7CD] p-4 text-sm dark:border-[#344E41]">
-                Nenhuma receita ou despesa realizada encontrada neste período.
-              </p>
-            )}
 
           {analises && (
             <>
               {/* Indicadores */}
               <section className="mb-10">
                 <Revelar className="mb-4 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-3xl font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                  <div className="min-w-0">
+                    <h2 className="text-2xl font-semibold text-[#273B31] dark:text-[#E5EDE5] sm:text-3xl">
                       Visão geral
                     </h2>
                     <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -1124,7 +1055,7 @@ export default function PlataformaPaginaAnalise() {
                     </p>
                   </div>
 
-                  <span className="hidden items-center gap-2 rounded-full border border-[#DAD7CD] bg-white/60 px-3 py-1.5 text-xs text-[#66756A] dark:border-[#344E41] dark:bg-[#1C2920] dark:text-[#B1BEB2] sm:flex">
+                  <span className="hidden shrink-0 items-center gap-2 rounded-full border border-[#DAD7CD] bg-white/60 px-3 py-1.5 text-xs text-[#66756A] dark:border-[#344E41] dark:bg-[#1C2920] dark:text-[#B1BEB2] @min-[700px]:flex">
                     <span className="v-ping relative h-2 w-2 rounded-full bg-[#588157]" />
                     Informações da sua empresa
                   </span>
@@ -1144,16 +1075,14 @@ export default function PlataformaPaginaAnalise() {
 
               {/* Compromissos com vencimento no período (não somados ao realizado) */}
               <Revelar className="mb-10">
-                <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <h2 className="text-xl font-semibold text-[#273B31] dark:text-[#E5EDE5]">
-                      Contas pendentes
-                    </h2>
-                    <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
-                      Valores com vencimento no período selecionado, separados dos pagamentos
-                      realizados.
-                    </p>
-                  </div>
+                <div className="mb-4">
+                  <h2 className="text-xl font-semibold text-[#273B31] dark:text-[#E5EDE5] sm:text-2xl">
+                    Contas pendentes
+                  </h2>
+                  <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
+                    Valores com vencimento no período selecionado, separados dos pagamentos
+                    realizados.
+                  </p>
                 </div>
                 <div className="grid grid-cols-1 gap-4 @min-[530px]:grid-cols-2">
                   {[
@@ -1162,31 +1091,43 @@ export default function PlataformaPaginaAnalise() {
                       valor: pendentes.receber,
                       quantidade: pendentes.quantidadeReceber,
                       Icone: ArrowUpRight,
+                      positivo: true,
                     },
                     {
                       titulo: "A pagar",
                       valor: pendentes.pagar,
                       quantidade: pendentes.quantidadePagar,
                       Icone: ArrowDownRight,
+                      positivo: false,
                     },
-                  ].map(({ titulo, valor, quantidade, Icone }) => (
+                  ].map(({ titulo, valor, quantidade, Icone, positivo }) => (
                     <article
                       key={titulo}
-                      className="rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
+                      className="flex min-w-0 items-center gap-4 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
                     >
-                      <div className="flex items-center gap-2 text-sm font-medium text-[#66756A] dark:text-[#B1BEB2]">
-                        <Icone size={18} className="text-[#588157] dark:text-[#A3B18A]" />
-                        {titulo}
+                      <span
+                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                          positivo
+                            ? "bg-[#E6F0E4] text-[#3D7145] dark:bg-[#293F2D] dark:text-[#A3D19B]"
+                            : "bg-[#F5E9DF] text-[#A45B35] dark:bg-[#453126] dark:text-[#E6B18F]"
+                        }`}
+                      >
+                        <Icone size={22} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-[#66756A] dark:text-[#B1BEB2]">
+                          {titulo}
+                        </p>
+                        <p className="mt-1 break-words text-xl font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5] sm:text-2xl">
+                          {formatarMoeda(valor)}
+                        </p>
+                        <p className="mt-1 text-xs text-[#788579] dark:text-[#B1BEB2]">
+                          {numero(quantidade)}{" "}
+                          {numero(quantidade) === 1
+                            ? "lançamento pendente"
+                            : "lançamentos pendentes"}
+                        </p>
                       </div>
-                      <p className="mt-3 text-2xl font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
-                        {formatarMoeda(valor)}
-                      </p>
-                      <p className="mt-2 text-xs text-[#788579] dark:text-[#B1BEB2]">
-                        {numero(quantidade)}{" "}
-                        {numero(quantidade) === 1
-                          ? "lançamento pendente"
-                          : "lançamentos pendentes"}
-                      </p>
                     </article>
                   ))}
                 </div>
@@ -1200,15 +1141,15 @@ export default function PlataformaPaginaAnalise() {
 
               {/* Receitas x despesas e distribuição de custos */}
               <section className="mb-6 grid grid-cols-1 gap-6 @min-[1050px]:grid-cols-3">
-                <Revelar className="@min-[1050px]:col-span-2">
+                <Revelar className="min-w-0 @min-[1050px]:col-span-2">
                   {(visivel) => (
                     <article
                       onMouseMove={acompanharMouse}
-                      className="v-spot v-card-brilho h-full rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
+                      className="v-spot v-card-brilho h-full min-w-0 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
                     >
                       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h2 className="text-3xl font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                        <div className="min-w-0">
+                          <h2 className="text-xl font-semibold text-[#273B31] dark:text-[#E5EDE5] sm:text-2xl">
                             Receitas x despesas
                           </h2>
                           <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -1236,7 +1177,10 @@ export default function PlataformaPaginaAnalise() {
                         </span>
                       </div>
 
-                      <div key={`${periodo}-receitas`} className="v-troca-chart h-[280px] w-full min-w-0">
+                      <div
+                        key={`${periodo}-receitas`}
+                        className="v-troca-chart h-[240px] w-full min-w-0 sm:h-[280px]"
+                      >
                         {carregando && <div className="v-esqueleto h-full w-full rounded-xl" />}
                         {!carregando && visivel && (
                           <ResponsiveContainer width="100%" height="100%">
@@ -1282,13 +1226,14 @@ export default function PlataformaPaginaAnalise() {
                                 tickLine={false}
                                 tick={{ fill: "#89958B", fontSize: 12 }}
                                 dy={10}
+                                minTickGap={12}
                               />
 
                               <YAxis
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fill: "#89958B", fontSize: 11 }}
-                                tickFormatter={(valor) => `${Math.round(valor / 1000)} mil`}
+                                tickFormatter={formatarEixo}
                               />
 
                               <Tooltip
@@ -1345,13 +1290,13 @@ export default function PlataformaPaginaAnalise() {
                         ].map((info, i) => (
                           <div
                             key={`${periodo}-${info.rotulo}`}
-                            className="v-troca rounded-xl bg-[#F2F4EF] px-4 py-3 dark:bg-[#233229]"
+                            className="v-troca min-w-0 rounded-xl bg-[#F2F4EF] px-4 py-3 dark:bg-[#233229]"
                             style={{ animationDelay: `${i * 90}ms` }}
                           >
                             <p className="text-xs text-[#788579] dark:text-[#B1BEB2]">
                               {info.rotulo}
                             </p>
-                            <p className="mt-1 text-sm font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
+                            <p className="mt-1 break-words text-sm font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
                               {info.valor}
                             </p>
                           </div>
@@ -1362,14 +1307,14 @@ export default function PlataformaPaginaAnalise() {
                 </Revelar>
 
                 {/* Distribuição de custos */}
-                <Revelar atraso={120}>
+                <Revelar atraso={120} className="min-w-0">
                   {(visivel) => (
                     <article
                       onMouseMove={acompanharMouse}
-                      className="v-spot v-card-brilho h-full rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
+                      className="v-spot v-card-brilho h-full min-w-0 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
                     >
                       <div className="mb-2">
-                        <h2 className="text-base font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                        <h2 className="text-lg font-semibold text-[#273B31] dark:text-[#E5EDE5]">
                           Distribuição de custos
                         </h2>
                         <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -1378,7 +1323,7 @@ export default function PlataformaPaginaAnalise() {
                       </div>
 
                       <div className="relative mx-auto h-[225px] max-w-[280px]">
-                        {visivel && (
+                        {visivel && dadosCustos.length > 0 && (
                           <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                               <Pie
@@ -1424,6 +1369,12 @@ export default function PlataformaPaginaAnalise() {
                         </div>
                       </div>
 
+                      {dadosCustos.length === 0 && (
+                        <p className="mt-3 text-center text-sm text-[#788579] dark:text-[#B1BEB2]">
+                          Sem despesas categorizadas neste período.
+                        </p>
+                      )}
+
                       <div className="mt-2 space-y-3">
                         {dadosCustos.map((item, indice) => (
                           <div
@@ -1437,19 +1388,19 @@ export default function PlataformaPaginaAnalise() {
                             } ${custoAtivo === indice ? "bg-[#F2F4EF] dark:bg-[#233229]" : ""}`}
                           >
                             <div className="flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-2.5">
+                              <div className="flex min-w-0 items-center gap-2.5">
                                 <span
-                                  className="h-2.5 w-2.5 rounded-full"
+                                  className="h-2.5 w-2.5 shrink-0 rounded-full"
                                   style={{
                                     backgroundColor: coresCustos[indice % coresCustos.length],
                                   }}
                                 />
-                                <span className="text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                                <span className="truncate text-sm text-[#66756A] dark:text-[#B1BEB2]">
                                   {item.nome}
                                 </span>
                               </div>
 
-                              <span className="text-sm font-semibold text-[#344E41] dark:text-[#E5EDE5]">
+                              <span className="shrink-0 text-sm font-semibold text-[#344E41] dark:text-[#E5EDE5]">
                                 {numero(item.percentual).toFixed(1).replace(".", ",")}%
                               </span>
                             </div>
@@ -1477,11 +1428,11 @@ export default function PlataformaPaginaAnalise() {
                 {(visivel) => (
                   <article
                     onMouseMove={acompanharMouse}
-                    className="v-spot v-card-brilho rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
+                    className="v-spot v-card-brilho min-w-0 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm transition-all duration-700 ease-out dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6"
                   >
                     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <h2 className="text-base font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-semibold text-[#273B31] dark:text-[#E5EDE5]">
                           Índice de desempenho
                         </h2>
                         <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -1504,7 +1455,10 @@ export default function PlataformaPaginaAnalise() {
                       </div>
                     </div>
 
-                    <div key={`${periodo}-desempenho`} className="v-troca-chart h-[250px] w-full">
+                    <div
+                      key={`${periodo}-desempenho`}
+                      className="v-troca-chart h-[220px] w-full min-w-0 sm:h-[250px]"
+                    >
                       {carregando && <div className="v-esqueleto h-full w-full rounded-xl" />}
                       {!carregando && visivel && (
                         <ResponsiveContainer width="100%" height="100%">
@@ -1526,6 +1480,7 @@ export default function PlataformaPaginaAnalise() {
                               tickLine={false}
                               tick={{ fill: "#89958B", fontSize: 12 }}
                               dy={10}
+                              minTickGap={12}
                             />
 
                             <YAxis
@@ -1561,17 +1516,34 @@ export default function PlataformaPaginaAnalise() {
 
               {/* Meta e atividade */}
               <section className="mb-10 grid grid-cols-1 gap-6 @min-[1050px]:grid-cols-3">
-                <article className="rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-6 dark:border-[#344E41]/80 dark:bg-[#1C2920]/90">
-                  <h2 className="text-base font-semibold">Meta de receita</h2>
-                  <p className="mt-3 text-sm text-[#788579] dark:text-[#B1BEB2]">
-                    Meta não configurada. Não é possível calcular o progresso sem um valor de meta
-                    cadastrado.
-                  </p>
-                  <p className="mt-6 text-sm">Receita realizada no período</p>
-                  <p className="mt-2 text-2xl font-semibold">{formatarMoeda(resumo.receita)}</p>
-                </article>
+                <Revelar className="min-w-0">
+                  <article className="h-full min-w-0 rounded-2xl border border-[#DAD7CD]/80 bg-white/85 p-5 shadow-sm dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 sm:p-6">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] dark:bg-[#293B2E] dark:text-[#A3B18A]">
+                        <Target size={21} strokeWidth={1.8} />
+                      </span>
+                      <h2 className="text-lg font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                        Meta de receita
+                      </h2>
+                    </div>
 
-                <Revelar className="@min-[1050px]:col-span-2" atraso={120}>
+                    <p className="mt-4 rounded-xl border border-dashed border-[#DAD7CD] p-4 text-sm leading-6 text-[#788579] dark:border-[#344E41] dark:text-[#B1BEB2]">
+                      Meta não configurada. Não é possível calcular o progresso sem um valor de
+                      meta cadastrado.
+                    </p>
+
+                    <div className="mt-5 border-t border-[#DAD7CD]/70 pt-4 dark:border-[#344E41]">
+                      <p className="text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                        Receita realizada no período
+                      </p>
+                      <p className="mt-1 break-words text-2xl font-semibold tabular-nums text-[#273B31] dark:text-[#E5EDE5]">
+                        {formatarMoeda(resumo.receita)}
+                      </p>
+                    </div>
+                  </article>
+                </Revelar>
+
+                <Revelar className="min-w-0 @min-[1050px]:col-span-2" atraso={120}>
                   <AtividadeRecente atividades={atividades} />
                 </Revelar>
               </section>
@@ -1580,7 +1552,7 @@ export default function PlataformaPaginaAnalise() {
               <section id="relatorios-visora" className="mb-10 scroll-mt-8">
                 <Revelar className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                   <div>
-                    <h2 className="text-xl font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                    <h2 className="text-xl font-semibold text-[#273B31] dark:text-[#E5EDE5] sm:text-2xl">
                       Relatórios financeiros
                     </h2>
                     <p className="mt-1 text-sm text-[#788579] dark:text-[#B1BEB2]">
@@ -1595,96 +1567,99 @@ export default function PlataformaPaginaAnalise() {
                 </Revelar>
 
                 <div className="grid grid-cols-1 gap-4 @min-[530px]:grid-cols-2 @min-[1050px]:grid-cols-3">
-                  {analises &&
-                    relatorios.map((relatorio, indice) => {
-                      const Icone = relatorio.icone;
+                  {relatorios.map((relatorio, indice) => {
+                    const Icone = relatorio.icone;
 
-                      return (
-                        <Revelar key={relatorio.titulo} atraso={(indice % 3) * 100}>
-                          <button
-                            onClick={() => setRelatorioAberto(relatorio)}
-                            onMouseMove={acompanharMouse}
-                            className="v-spot group relative h-full w-full overflow-hidden rounded-2xl border border-[#DAD7CD]/80 bg-white/80 p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#7E9971] hover:shadow-lg hover:shadow-[#344E41]/5 active:scale-[0.98] dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 dark:hover:border-[#588157]"
-                          >
-                            <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#A3B18A]/10 transition-transform duration-500 group-hover:scale-150 dark:bg-[#588157]/10" />
+                    return (
+                      <Revelar key={relatorio.titulo} atraso={(indice % 3) * 100} className="h-full">
+                        <button
+                          type="button"
+                          onClick={() => setRelatorioAberto(relatorio)}
+                          onMouseMove={acompanharMouse}
+                          className="v-spot group relative h-full w-full overflow-hidden rounded-2xl border border-[#DAD7CD]/80 bg-white/80 p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#7E9971] hover:shadow-lg hover:shadow-[#344E41]/5 active:scale-[0.98] dark:border-[#344E41]/80 dark:bg-[#1C2920]/90 dark:hover:border-[#588157]"
+                        >
+                          <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#A3B18A]/10 transition-transform duration-500 group-hover:scale-150 dark:bg-[#588157]/10" />
 
-                            <div className="relative flex items-start justify-between gap-3">
-                              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] transition-all duration-300 group-hover:-rotate-6 group-hover:bg-[#344E41] group-hover:text-white dark:bg-[#293B2E] dark:text-[#A3B18A] dark:group-hover:bg-[#588157]">
-                                <Icone size={22} strokeWidth={1.8} />
-                              </div>
+                          <div className="relative flex items-start justify-between gap-3">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] transition-all duration-300 group-hover:-rotate-6 group-hover:bg-[#344E41] group-hover:text-white dark:bg-[#293B2E] dark:text-[#A3B18A] dark:group-hover:bg-[#588157]">
+                              <Icone size={22} strokeWidth={1.8} />
+                            </div>
 
-                              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD7CD] text-[#788579] transition-all duration-300 group-hover:rotate-12 group-hover:border-[#588157] group-hover:bg-[#E8EDE4] group-hover:text-[#344E41] dark:border-[#344E41] dark:text-[#B1BEB2] dark:group-hover:bg-[#293B2E] dark:group-hover:text-[#A3B18A]">
-                                <ArrowUpRight size={17} />
+                            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD7CD] text-[#788579] transition-all duration-300 group-hover:rotate-12 group-hover:border-[#588157] group-hover:bg-[#E8EDE4] group-hover:text-[#344E41] dark:border-[#344E41] dark:text-[#B1BEB2] dark:group-hover:bg-[#293B2E] dark:group-hover:text-[#A3B18A]">
+                              <ArrowUpRight size={17} />
+                            </span>
+                          </div>
+
+                          <div className="relative mt-5">
+                            <h3 className="font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                              {relatorio.titulo}
+                            </h3>
+
+                            <p className="mt-1 text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                              {relatorio.descricao}
+                            </p>
+
+                            <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#DAD7CD]/70 pt-3 text-xs text-[#89958B] dark:border-[#344E41] dark:text-[#91A093]">
+                              <span className="flex items-center gap-2">
+                                <Eye size={14} className="shrink-0" />
+                                {relatorio.detalhe}
+                              </span>
+
+                              <span className="flex items-center gap-1.5">
+                                <Clock3 size={12} className="shrink-0" />
+                                {relatorio.atualizado}
                               </span>
                             </div>
-
-                            <div className="relative mt-5">
-                              <h3 className="font-semibold text-[#273B31] dark:text-[#E5EDE5]">
-                                {relatorio.titulo}
-                              </h3>
-
-                              <p className="mt-1 text-sm text-[#66756A] dark:text-[#B1BEB2]">
-                                {relatorio.descricao}
-                              </p>
-
-                              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#DAD7CD]/70 pt-3 text-xs text-[#89958B] dark:border-[#344E41] dark:text-[#91A093]">
-                                <span className="flex items-center gap-2">
-                                  <Eye size={14} />
-                                  {relatorio.detalhe}
-                                </span>
-
-                                <span className="flex items-center gap-1.5">
-                                  <Clock3 size={12} />
-                                  {relatorio.atualizado}
-                                </span>
-                              </div>
-                            </div>
-                          </button>
-                        </Revelar>
-                      );
-                    })}
+                          </div>
+                        </button>
+                      </Revelar>
+                    );
+                  })}
                 </div>
               </section>
 
               {/* Insights */}
               <Revelar className="mb-10">
-                <section className="v-insight-painel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#273B31] via-[#344E41] to-[#588157] p-6 text-white shadow-lg shadow-[#344E41]/10 transition-all duration-700 ease-out sm:p-8">
+                <section className="v-insight-painel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#273B31] via-[#344E41] to-[#588157] p-5 text-white shadow-lg shadow-[#344E41]/10 transition-all duration-700 ease-out sm:p-8">
                   <div className="v-flutuar pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border border-white/10" />
                   <div className="v-flutuar-2 pointer-events-none absolute -right-2 -top-10 h-44 w-44 rounded-full border border-white/10" />
                   <div className="pointer-events-none absolute bottom-[-70px] right-[30%] h-48 w-48 rounded-full bg-[#A3B18A]/15 blur-3xl" />
 
-                  <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex items-start gap-4">
+                  <div className="relative flex flex-col gap-6 @min-[900px]:flex-row @min-[900px]:items-center @min-[900px]:justify-between">
+                    <div className="flex min-w-0 items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
                         <Sparkles size={23} className="animate-pulse" />
                       </div>
 
-                      <div className="min-h-[120px]">
+                      <div className="min-w-0 sm:min-h-[130px]">
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#C8D5B9]">
                           Visão inteligente
                         </p>
 
                         <div key={insightAtual} className="v-troca">
-                          <h2 className="text-xl font-semibold sm:text-2xl">{insight.titulo}</h2>
+                          <h2 className="text-lg font-semibold sm:text-2xl">{insight.titulo}</h2>
                           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
                             {insight.texto}
                           </p>
                         </div>
 
-                        <div className="mt-4 flex items-center gap-2">
+                        <div className="mt-4 flex items-center gap-1">
                           {insights.map((_, i) => (
                             <button
                               key={i}
+                              type="button"
                               onClick={() => setInsightAtual(i)}
                               aria-label={`Ver insight ${i + 1}`}
-                              className="h-1.5 w-10 overflow-hidden rounded-full bg-white/20"
+                              className="group flex h-5 w-10 items-center"
                             >
-                              {i === insightAtual && (
-                                <span
-                                  key={insightAtual}
-                                  className="v-progresso block h-full w-full rounded-full bg-white/80"
-                                />
-                              )}
+                              <span className="block h-1.5 w-full overflow-hidden rounded-full bg-white/20 transition group-hover:bg-white/35">
+                                {i === insightAtual && (
+                                  <span
+                                    key={insightAtual}
+                                    className="v-progresso block h-full w-full rounded-full bg-white/80"
+                                  />
+                                )}
+                              </span>
                             </button>
                           ))}
                         </div>
@@ -1692,13 +1667,14 @@ export default function PlataformaPaginaAnalise() {
                     </div>
 
                     <button
+                      type="button"
                       onClick={() =>
                         document
                           .getElementById("relatorios-visora")
                           ?.scrollIntoView({ behavior: "smooth" })
                       }
                       onMouseDown={criarOndulacao}
-                      className="v-ondulacao group flex shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-medium transition hover:bg-white/20 active:scale-95 lg:self-center"
+                      className="v-ondulacao group relative flex w-full shrink-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-medium text-white transition hover:bg-white/20 active:scale-[0.98] @min-[900px]:w-auto"
                     >
                       Explorar relatórios
                       <ArrowRight
@@ -1718,95 +1694,97 @@ export default function PlataformaPaginaAnalise() {
         </div>
       </main>
 
-      {toast && (
-        <div
-          role="status"
-          className="v-toast fixed bottom-6 right-6 z-[60] flex items-center gap-3 rounded-xl border border-[#DAD7CD] bg-white px-4 py-3 text-sm font-medium text-[#273B31] shadow-xl dark:border-[#344E41] dark:bg-[#1C2920] dark:text-[#E5EDE5]"
-        >
-          <CheckCircle2 size={18} className="text-[#588157] dark:text-[#A3B18A]" />
-          {toast}
-        </div>
-      )}
-
       {/* Modal de prévia do relatório */}
       {relatorioAberto && (
         <div
-          className="v-fundo fixed inset-0 z-50 flex items-center justify-center bg-[#111A14]/50 p-4 backdrop-blur-sm"
+          className="v-fundo fixed inset-0 z-50 flex items-end justify-center bg-[#111A14]/60 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => setRelatorioAberto(null)}
           role="dialog"
           aria-modal="true"
-          aria-label={`Prévia do relatório ${relatorioAberto.titulo}`}
+          aria-labelledby="titulo-relatorio-modal"
         >
           <div
-            className="v-painel relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#DAD7CD] bg-white p-6 shadow-2xl dark:border-[#344E41] dark:bg-[#1C2920]"
+            className="v-painel relative flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[#DAD7CD] bg-white shadow-2xl dark:border-[#344E41] dark:bg-[#1C2920] sm:max-w-lg sm:rounded-2xl"
             onClick={(evento) => evento.stopPropagation()}
           >
             <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#A3B18A]/20 blur-2xl dark:bg-[#588157]/20" />
 
-            <div className="relative flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] dark:bg-[#293B2E] dark:text-[#A3B18A]">
+            <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[#DAD7CD] dark:bg-[#344E41] sm:hidden" />
+
+            {/* Cabeçalho */}
+            <div className="relative flex shrink-0 items-start justify-between gap-4 border-b border-[#DAD7CD]/70 p-5 dark:border-[#344E41] sm:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E8EDE4] text-[#344E41] dark:bg-[#293B2E] dark:text-[#A3B18A]">
                   {(() => {
                     const IconeModal = relatorioAberto.icone;
                     return <IconeModal size={22} strokeWidth={1.8} />;
                   })()}
                 </div>
 
-                <div>
-                  <h3 className="text-lg font-semibold text-[#273B31] dark:text-[#E5EDE5]">
+                <div className="min-w-0">
+                  <h3
+                    id="titulo-relatorio-modal"
+                    className="text-lg font-semibold leading-tight text-[#273B31] dark:text-[#E5EDE5]"
+                  >
                     {relatorioAberto.titulo}
                   </h3>
-                  <p className="text-sm text-[#66756A] dark:text-[#B1BEB2]">
+                  <p className="mt-0.5 text-sm text-[#66756A] dark:text-[#B1BEB2]">
                     {relatorioAberto.descricao}
                   </p>
                 </div>
               </div>
 
               <button
+                ref={botaoFecharRef}
+                type="button"
                 onClick={() => setRelatorioAberto(null)}
                 aria-label="Fechar"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DAD7CD] text-[#788579] transition hover:rotate-90 hover:bg-[#E8EDE4] dark:border-[#344E41] dark:text-[#B1BEB2] dark:hover:bg-[#293B2E]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#DAD7CD] text-[#788579] transition hover:rotate-90 hover:bg-[#E8EDE4] dark:border-[#344E41] dark:text-[#B1BEB2] dark:hover:bg-[#293B2E]"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <div className="relative mt-6 divide-y divide-[#DAD7CD]/70 dark:divide-[#344E41]">
-              {relatorioAberto.linhas.map((linha, i) => (
-                <div
-                  key={linha.rotulo}
-                  className={`v-linha-item flex items-center justify-between gap-4 py-3 ${
-                    linha.destaque
-                      ? "font-semibold text-[#273B31] dark:text-[#E5EDE5]"
-                      : "text-[#66756A] dark:text-[#B1BEB2]"
-                  }`}
-                  style={{ "--atraso": `${150 + i * 90}ms` }}
-                >
-                  <span className="text-sm">{linha.rotulo}</span>
-                  <span className="text-sm tabular-nums">{linha.valor}</span>
-                </div>
-              ))}
+            {/* Conteúdo */}
+            <div className="relative min-h-0 flex-1 overflow-y-auto px-5 py-2 sm:px-6">
+              <div className="divide-y divide-[#DAD7CD]/70 dark:divide-[#344E41]">
+                {relatorioAberto.linhas.map((linha, i) => (
+                  <div
+                    key={`${linha.rotulo}-${i}`}
+                    className={`v-linha-item flex items-baseline justify-between gap-4 py-3 ${
+                      linha.destaque
+                        ? "font-semibold text-[#273B31] dark:text-[#E5EDE5]"
+                        : "text-[#66756A] dark:text-[#B1BEB2]"
+                    }`}
+                    style={{ "--atraso": `${150 + i * 90}ms` }}
+                  >
+                    <span className="min-w-0 text-sm">{linha.rotulo}</span>
+                    <span className="shrink-0 text-right text-sm tabular-nums">{linha.valor}</span>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="relative mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2 text-xs text-[#788579] dark:text-[#91A093]">
-                <CheckCircle2 size={14} className="text-[#588157] dark:text-[#A3B18A]" />
-                Referência: {periodo}
-              </span>
+            {/* Rodapé */}
+            <div className="relative flex shrink-0 flex-col gap-3 border-t border-[#DAD7CD]/70 p-5 dark:border-[#344E41] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="min-w-0">
+                <span className="flex items-center gap-2 text-xs text-[#788579] dark:text-[#91A093]">
+                  <CheckCircle2 size={14} className="shrink-0 text-[#588157] dark:text-[#A3B18A]" />
+                  Referência: {periodo}
+                </span>
+                <p className="mt-1.5 text-xs leading-5 text-[#89958B] dark:text-[#91A093]">
+                  Considera os registros financeiros da sua empresa no período selecionado.
+                </p>
+              </div>
 
               <button
-                onClick={() => window.print()}
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#344E41] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#273B31] active:scale-95 dark:bg-[#588157] dark:hover:bg-[#6B9469]"
+                type="button"
+                onClick={() => setRelatorioAberto(null)}
+                className="flex w-full shrink-0 items-center justify-center rounded-xl bg-[#344E41] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#273B31] active:scale-95 dark:bg-[#588157] dark:hover:bg-[#6B9469] sm:w-auto"
               >
-                <Download size={15} />
-                Imprimir relatório
+                Fechar
               </button>
             </div>
-
-            <p className="relative mt-4 text-xs text-[#89958B] dark:text-[#91A093]">
-              Este relatório considera os registros financeiros da sua empresa no período
-              selecionado.
-            </p>
           </div>
         </div>
       )}
