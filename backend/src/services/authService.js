@@ -592,6 +592,12 @@ export async function recuperarNomeUsuario(email) {
       para: usuario.email,
       nome: usuario.nome_completo,
       nomeUsuario: usuario.nome_usuario,
+
+      console.log("[esqueceu-usuario]", {
+  emailNormalizado,
+  encontrados: usuarios.length,
+  statusConta: usuarios[0]?.status_conta ?? null,
+});
     });
   } catch (erro) {
     console.error(
