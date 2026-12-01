@@ -45,6 +45,10 @@ export const mudarStatusEmpresaAdmin = tratar(req =>
   s.mudarStatusEmpresaAdmin(admin(req), req.params.id, req.body?.status)
 );
 
+export const excluirEmpresaAdmin = tratar(req =>
+  s.excluirEmpresaAdmin(admin(req), req.params.id, req.body?.confirmacao)
+);
+
 export const listarAssinaturasAdmin = tratar(() =>
   s.listarAssinaturasAdmin()
 );
