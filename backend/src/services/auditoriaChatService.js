@@ -1,6 +1,14 @@
-
 import { GoogleGenAI } from "@google/genai";
 import { pool } from "../config/database.js";
+
+const MODELO_PADRAO = "gemini-3.8-flash";
+
+const MODELOS_PADRAO_CANDIDATOS = [
+  "gemini-3.8-flash",
+  "gemini-3.7-flash",
+];
+
+const TIMEOUT_GEMINI_MS = 40000;
 
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
@@ -11,7 +19,168 @@ function erroHTTP(mensagem, statusCode = 400) {
 const inteiroPositivo = (valor) =>
   Number.isSafeInteger(Number(valor)) && Number(valor) > 0;
 
+function obterStatus(erro) {
+  return Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+}
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function comTimeout(promessa, ms) {
+  let timerId;
+  const timeoutPromessa = new Promise((_, reject) => {
+    timerId = setTimeout(() => {
+      const erro = erroHTTP(
+        "A IA demorou mais que o esperado. Tente novamente.",
+        503
+      );
+      erro.ehTimeout = true;
+      reject(erro);
+    }, ms);
+  });
+
+  return Promise.race([promessa, timeoutPromessa]).finally(() => {
+    clearTimeout(timerId);
+  });
+}
+
+function ehTransitorio(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return (
+    [429, 500, 502, 503, 504].includes(status) ||
+    msg.includes("UNAVAILABLE") ||
+    msg.includes("RESOURCE_EXHAUSTED") ||
+    msg.includes("high demand") ||
+    msg.includes("overloaded")
+  );
+}
+
+function ehModeloNaoEncontrado(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return (
+    status === 404 ||
+    msg.includes("NOT_FOUND") ||
+    msg.includes("no longer available")
+  );
+}
+
+function ehCota(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return status === 429 || msg.includes("RESOURCE_EXHAUSTED");
+}
+
+function ehErroDeChave(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return (
+    status === 401 ||
+    status === 403 ||
+    msg.includes("API key") ||
+    msg.includes("API_KEY_INVALID") ||
+    msg.includes("PERMISSION_DENIED")
+  );
+}
+
+function obterModelosCandidatos() {
+  const principal = (process.env.GEMINI_MODEL || MODELO_PADRAO).trim();
+
+  const extrasEnv = (process.env.GEMINI_MODEL_CANDIDATES || "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+
+  const extras = extrasEnv.length
+    ? extrasEnv
+    : MODELOS_PADRAO_CANDIDATOS;
+
+  return [...new Set([principal, ...extras])];
+}
+
+async function gerarComFallback(ai, params) {
+  const modelos = obterModelosCandidatos();
+  let ultimoErro = null;
+
+  for (let i = 0; i < modelos.length; i++) {
+    const modelo = modelos[i];
+    const temProximo = i < modelos.length - 1;
+
+    // até 2 tentativas por modelo para erros transitórios
+    for (let tentativa = 1; tentativa <= 2; tentativa++) {
+      try {
+        return await comTimeout(
+          ai.models.generateContent({ model: modelo, ...params }),
+          TIMEOUT_GEMINI_MS
+        );
+      } catch (erro) {
+        ultimoErro = erro;
+
+        console.error(
+          `[Vion Auditoria] Erro Gemini | modelo=${modelo} tentativa=${tentativa}/2 | status=${obterStatus(erro)} | timeout=${Boolean(erro?.ehTimeout)} | msg=${String(erro?.message || "").slice(0, 500)}`
+        );
+
+        if (ehErroDeChave(erro) && !ehModeloNaoEncontrado(erro)) {
+          throw erroHTTP(
+            "A chave do Gemini é inválida ou sem permissão. Verifique GEMINI_API_KEY no servidor.",
+            502
+          );
+        }
+
+        const podeRepetir =
+          ehTransitorio(erro) &&
+          !erro?.ehTimeout &&
+          tentativa < 2;
+
+        if (podeRepetir) {
+          await sleep(1000 * tentativa + Math.floor(Math.random() * 500));
+          continue;
+        }
+
+        break; // sai do loop de tentativas e vai para o próximo modelo
+      }
+    }
+
+    if (
+      !temProximo &&
+      !(
+        ehTransitorio(ultimoErro) ||
+        ehModeloNaoEncontrado(ultimoErro) ||
+        ultimoErro?.ehTimeout
+      )
+    ) {
+      throw ultimoErro;
+    }
+  }
+
+  if (ehCota(ultimoErro)) {
+    throw erroHTTP(
+      "O limite de uso da chave Gemini foi atingido. Aguarde um minuto e tente novamente.",
+      429
+    );
+  }
+
+  if (ultimoErro?.ehTimeout) {
+    throw erroHTTP(
+      "A IA demorou mais que o esperado. Tente novamente.",
+      503
+    );
+  }
+
+  if (ehModeloNaoEncontrado(ultimoErro)) {
+    throw erroHTTP(
+      "O modelo Gemini configurado não está disponível. Verifique GEMINI_MODEL no servidor.",
+      502
+    );
+  }
+
+  throw erroHTTP(
+    "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
+    503
+  );
+}
 
 export async function responderChatAuditoria({
   usuarioId,
@@ -20,8 +189,6 @@ export async function responderChatAuditoria({
   mensagem,
   historico,
 }) {
-  
-
   if (
     !inteiroPositivo(usuarioId) ||
     !inteiroPositivo(empresaId)
@@ -49,7 +216,6 @@ export async function responderChatAuditoria({
   if (!process.env.GEMINI_API_KEY) {
     throw erroHTTP("Gemini não configurado.", 503);
   }
-
 
   const [vinculos] = await pool.execute(
     `SELECT 1
@@ -113,7 +279,6 @@ export async function responderChatAuditoria({
     apontamento = itens[0];
   }
 
-
   const [resumo] = await pool.execute(
     `SELECT
         COUNT(*) AS total,
@@ -145,7 +310,7 @@ export async function responderChatAuditoria({
      WHERE empresa_id = ?`,
     [Number(empresaId)]
   );
-  
+
   const [recentes] = await pool.execute(
     `SELECT
         id,
@@ -188,17 +353,13 @@ export async function responderChatAuditoria({
           conteudo: m.conteudo.slice(0, 1500),
         }))
     : [];
-  
 
   const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,
   });
 
-  const resposta = await ai.models.generateContent({
-    model:
-      process.env.GEMINI_MODEL ||
-      "gemini-2.5-flash",
-
+  // Gemini 3.x: sem temperature; thinking via thinkingLevel.
+  const resposta = await gerarComFallback(ai, {
     contents: JSON.stringify({
       contexto: {
         resumo: resumo[0],
@@ -212,8 +373,8 @@ export async function responderChatAuditoria({
     }),
 
     config: {
-      temperature: 0.2,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 4096,
+      thinkingConfig: { thinkingLevel: "low" },
 
       systemInstruction: `
 Você é o Vion Auditoria, assistente de auditoria
