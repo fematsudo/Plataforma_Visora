@@ -25,7 +25,7 @@ const MODELOS_PADRAO_CANDIDATOS = [
   "gemini-2.5-flash-lite",
 ];
 
-const TIMEOUT_GEMINI_MS = 20000;
+const TIMEOUT_GEMINI_MS = 45000;
 
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
@@ -43,11 +43,17 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function obterStatus(erro) {
+  return Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+}
+
 function comTimeout(promessa, ms, mensagemTimeout) {
   let timerId;
   const timeoutPromessa = new Promise((_, reject) => {
     timerId = setTimeout(() => {
-      reject(erroHTTP(mensagemTimeout, 503));
+      const erro = erroHTTP(mensagemTimeout, 503);
+      erro.ehTimeout = true;
+      reject(erro);
     }, ms);
   });
 
@@ -57,7 +63,7 @@ function comTimeout(promessa, ms, mensagemTimeout) {
 }
 
 function ehErroTransitorioGemini(erro) {
-  const status = Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+  const status = obterStatus(erro);
   if (STATUS_TRANSITORIOS.has(status)) {
     return true;
   }
@@ -74,12 +80,35 @@ function ehErroTransitorioGemini(erro) {
 }
 
 function ehModeloNaoEncontrado(erro) {
-  const status = Number(erro?.status ?? erro?.statusCode ?? erro?.code);
+  const status = obterStatus(erro);
   const msg = String(erro?.message || "");
   return (
     status === 404 ||
     msg.includes("NOT_FOUND") ||
     msg.includes("no longer available")
+  );
+}
+
+function ehCotaExcedida(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return (
+    status === 429 ||
+    msg.includes("RESOURCE_EXHAUSTED") ||
+    msg.includes('"code":429')
+  );
+}
+
+function ehErroDeChave(erro) {
+  const status = obterStatus(erro);
+  const msg = String(erro?.message || "");
+  return (
+    status === 401 ||
+    status === 403 ||
+    msg.includes("API key") ||
+    msg.includes("API_KEY_INVALID") ||
+    msg.includes("PERMISSION_DENIED") ||
+    msg.includes("location is not supported")
   );
 }
 
@@ -99,6 +128,12 @@ function obterModelosCandidatos() {
     : MODELOS_PADRAO_CANDIDATOS;
 
   return [...new Set([modeloPrincipal, ...extras])];
+}
+
+function logarErroGemini(modelo, tentativa, maxTentativas, erro) {
+  console.error(
+    `[auditoria] Erro Gemini | modelo=${modelo} tentativa=${tentativa}/${maxTentativas} | status=${obterStatus(erro)} | timeout=${Boolean(erro?.ehTimeout)} | msg=${String(erro?.message || "").slice(0, 500)}`
+  );
 }
 
 async function gerarConteudoComRetry(
@@ -122,11 +157,18 @@ async function gerarConteudoComRetry(
     } catch (erro) {
       ultimoErro = erro;
 
-      if (!ehErroTransitorioGemini(erro) || tentativa === maxTentativas) {
+      logarErroGemini(modelo, tentativa, maxTentativas, erro);
+
+      // Timeout não adianta repetir no mesmo modelo: passa para o próximo.
+      if (
+        erro?.ehTimeout ||
+        !ehErroTransitorioGemini(erro) ||
+        tentativa === maxTentativas
+      ) {
         throw erro;
       }
 
-      const esperaMs = 500 + Math.floor(Math.random() * 200);
+      const esperaMs = 1000 * tentativa + Math.floor(Math.random() * 500);
 
       console.warn(
         `[auditoria] Modelo ${modelo} indisponível (tentativa ${tentativa}/${maxTentativas}). Aguardando ${esperaMs}ms...`
@@ -151,6 +193,27 @@ function gerarFingerprint(empresaId, item) {
     .createHash("sha256")
     .update(identificador)
     .digest("hex");
+}
+
+function converterJSONSeguro(texto) {
+  const limpo = String(texto)
+    .replace(/^\s*```json\s*/i, "")
+    .replace(/^\s*```\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .trim();
+
+  try {
+    return JSON.parse(limpo);
+  } catch (erro) {
+    console.error(
+      "[auditoria] JSON inválido retornado pelo Gemini (início):",
+      limpo.slice(0, 300)
+    );
+    throw erroHTTP(
+      "A IA retornou uma resposta em formato inesperado. Tente novamente.",
+      502
+    );
+  }
 }
 
 async function coletarDados(empresaId) {
@@ -253,7 +316,8 @@ ${JSON.stringify(dados)}
   const config = {
     temperature: 0.1,
     responseMimeType: "application/json",
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
+    thinkingConfig: { thinkingBudget: 0 },
     systemInstruction: `
 Você é um assistente de auditoria financeira.
 
@@ -286,7 +350,7 @@ Responda exclusivamente com um objeto JSON:
   };
 
   let resposta = null;
-  let ultimoErroTransitorio = null;
+  let ultimoErro = null;
 
   for (let i = 0; i < modelosCandidatos.length; i++) {
     const modelo = modelosCandidatos[i];
@@ -301,30 +365,57 @@ Responda exclusivamente com um objeto JSON:
       );
       break;
     } catch (erro) {
+      ultimoErro = erro;
+
       const transit = ehErroTransitorioGemini(erro);
       const naoEncontrado = ehModeloNaoEncontrado(erro);
+      const timeout = Boolean(erro?.ehTimeout);
 
-      if (transit || naoEncontrado) {
-        if (transit) ultimoErroTransitorio = erro;
+      // Erro de chave/permissão: trocar de modelo não resolve.
+      if (ehErroDeChave(erro) && !naoEncontrado) {
+        throw erroHTTP(
+          "A chave do Gemini é inválida, está restrita ou sem permissão. Verifique GEMINI_API_KEY no servidor.",
+          502
+        );
+      }
 
+      if (transit || naoEncontrado || timeout) {
         if (temProximo) {
           console.warn(
-            `[auditoria] Modelo ${modelo} falhou (${naoEncontrado ? "404/indisponível" : "alta demanda"}); tentando próximo modelo (${modelosCandidatos[i + 1]})...`
+            `[auditoria] Modelo ${modelo} falhou (${naoEncontrado ? "404/indisponível" : timeout ? "timeout" : "alta demanda/limite"}); tentando próximo modelo (${modelosCandidatos[i + 1]})...`
           );
           continue;
         }
 
-        throw erroHTTP(
-          "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
-          503
-        );
+        break;
       }
 
       throw erro;
     }
   }
 
-  if (!resposta && ultimoErroTransitorio) {
+  if (!resposta && ultimoErro) {
+    if (ehCotaExcedida(ultimoErro)) {
+      throw erroHTTP(
+        "O limite de uso da chave Gemini foi atingido. Aguarde um minuto ou verifique a cota no Google AI Studio.",
+        429
+      );
+    }
+
+    if (ultimoErro?.ehTimeout) {
+      throw erroHTTP(
+        "A análise por IA demorou mais que o esperado. Tente novamente em instantes.",
+        503
+      );
+    }
+
+    if (ehModeloNaoEncontrado(ultimoErro)) {
+      throw erroHTTP(
+        "O modelo Gemini configurado não está disponível. Verifique GEMINI_MODEL no servidor.",
+        502
+      );
+    }
+
     throw erroHTTP(
       "O serviço de IA está com alta demanda no momento. Tente novamente em alguns segundos.",
       503
@@ -332,18 +423,19 @@ Responda exclusivamente com um objeto JSON:
   }
 
   if (!resposta?.text) {
-    throw new Error("O Gemini retornou uma resposta vazia.");
+    throw erroHTTP("O Gemini retornou uma resposta vazia.", 502);
   }
 
-  const resultado = JSON.parse(resposta.text);
+  const resultado = converterJSONSeguro(resposta.text);
 
   if (
     !resultado ||
     typeof resultado !== "object" ||
     !Array.isArray(resultado.apontamentos)
   ) {
-    throw new Error(
-      "O Gemini retornou uma estrutura inválida."
+    throw erroHTTP(
+      "O Gemini retornou uma estrutura inválida.",
+      502
     );
   }
 
@@ -585,7 +677,10 @@ export async function executarAuditoriaIA({
                finalizada_em = NOW()
            WHERE id = ? AND empresa_id = ?`,
           [
-            "Não foi possível concluir a análise.",
+            textoLimitado(
+              erro?.message || "Não foi possível concluir a análise.",
+              250
+            ),
             execucaoId,
             empresaId,
           ]
