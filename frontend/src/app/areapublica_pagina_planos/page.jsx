@@ -478,7 +478,7 @@ export default function PaginaPublicaPaginaPlanos() {
 {/* CONTATO */}
 <motion.div
 
-  className="relative flex min-h-[650px] w-full items-center overflow-hidden bg-[#172B22] px-8 py-20 text-white md:px-12 lg:px-16 xl:px-20"
+  className="relative flex min-h-[650px] w-full items-center overflow-hidden bg-[#172B22] px-5 py-16 text-white sm:px-8 sm:py-20 md:px-12 lg:px-16 xl:px-20"
 >
   {/* LUZES DE FUNDO */}
   <motion.div
@@ -510,8 +510,8 @@ export default function PaginaPublicaPaginaPlanos() {
     }}
   />
 
-  {/* IMAGEM OCUPANDO TODA A ALTURA À DIREITA */}
-  <div className="pointer-events-none absolute inset-y-0 right-[-50px] w-[40%]">
+  {/* IMAGEM: fundo suave em telas menores, lateral direita em telas grandes */}
+  <div className="pointer-events-none absolute inset-0 opacity-30 lg:inset-y-0 lg:left-auto lg:right-[-50px] lg:w-[40%] lg:opacity-100">
 
     {/* AURA */}
     <motion.div
@@ -545,7 +545,7 @@ export default function PaginaPublicaPaginaPlanos() {
   alt="Visualização da plataforma Visora"
   fill
   priority
-  sizes="(max-width: 768px) 100vw, 50vw"
+  sizes="(max-width: 1024px) 100vw, 40vw"
   className="object-cover object-right opacity-100"
 />
     </motion.div>
@@ -559,16 +559,16 @@ export default function PaginaPublicaPaginaPlanos() {
   </div>
 
   {/* CONTEÚDO PRINCIPAL */}
-  <div className="relative z-10 mx-auto grid w-full max-w-[1600px] items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:pr-[25%] xl:gap-8">
+  <div className="relative z-10 mx-auto grid w-full max-w-[1600px] items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:pr-[30%] xl:gap-8">
 
     {/* 1. TEXTO */}
-    <div className="relative z-10">
+    <div className="relative z-10 min-w-0">
       <motion.div
           initial={{ opacity: 0, x: -50 }}
       whileInView={{ opacity: 1, x: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 1.2 }}
-        className="mb-8 inline-flex items-center gap-3 rounded-full border border-[#A3B18A]/30 bg-white/[0.06] px-4 py-2"
+        className="mb-6 inline-flex items-center gap-3 rounded-full border border-[#A3B18A]/30 bg-white/[0.06] px-4 py-2 sm:mb-8"
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#A3B18A] opacity-75" />
@@ -584,14 +584,14 @@ export default function PaginaPublicaPaginaPlanos() {
   whileInView={{ opacity: 1, x: 0 }}
   viewport={{ once: true }}
   transition={{ duration: 0.8 }}>
-      <h2 className="text-4xl font-bold leading-[1.12] tracking-tight md:text-5xl xl:text-6xl">
+      <h2 className="text-balance text-3xl font-bold leading-[1.12] tracking-tight sm:text-4xl md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl">
         Sua próxima grande
         <span className="mt-2 block text-[#A3B18A]">
           decisão começa aqui.
         </span>
       </h2>
 
-      <p className="mt-7 max-w-xl text-base leading-8 text-[#DAD7CD]/75">
+      <p className="mt-6 max-w-xl text-sm leading-7 text-[#DAD7CD]/75 sm:mt-7 sm:text-base sm:leading-8">
         Transforme informações em oportunidades. Descubra como a Visora
         pode tornar sua gestão mais inteligente, estratégica e eficiente.
       </p>
@@ -599,10 +599,10 @@ export default function PaginaPublicaPaginaPlanos() {
       <motion.div    initial={{ opacity: 0, x: -50 }}
   whileInView={{ opacity: 1, x: 0 }}
   viewport={{ once: true }}
-  transition={{ duration: 0.8 }} className="mt-10 flex flex-wrap items-center gap-5">
+  transition={{ duration: 0.8 }} className="mt-8 flex flex-wrap items-center gap-5 sm:mt-10">
         <Link 
           href="/areapublica_pagina_contato"
-          className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl bg-[#A3B18A] px-7 py-4 font-bold text-[#172B22] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(163,177,138,0.25)]"
+          className="group relative inline-flex w-full items-center justify-center gap-3 overflow-hidden rounded-xl bg-[#A3B18A] px-7 py-4 font-bold text-[#172B22] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_15px_40px_rgba(163,177,138,0.25)] sm:w-auto"
         >
           <span className="absolute inset-0 -translate-x-full bg-white/30 transition-transform duration-700 group-hover:translate-x-full" />
 
@@ -622,7 +622,7 @@ export default function PaginaPublicaPaginaPlanos() {
   whileInView={{ opacity: 1, y: 0 }}
   viewport={{ once: true, amount: 0.3 }}
   transition={{ duration: 0.8, ease: "easeOut" }}
-  className="relative flex h-[360px] w-full max-w-[350px] items-center justify-center"
+  className="relative mx-auto flex h-[360px] w-full max-w-[350px] items-center justify-center lg:mx-0 lg:justify-self-center"
 >
 
       {/* CÍRCULOS ORBITAIS */}
