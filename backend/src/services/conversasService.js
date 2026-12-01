@@ -17,6 +17,12 @@ function codificarBase64Url(valor) {
     .replace(/=+$/g, "");
 }
 
+function decodificarBase64Url(valor = "") {
+  const normalizado = String(valor).replace(/-/g, "+").replace(/_/g, "/");
+  const padding = normalizado.length % 4 === 0 ? "" : "=".repeat(4 - (normalizado.length % 4));
+  return Buffer.from(`${normalizado}${padding}`, "base64").toString("utf8");
+}
+
 function codificarAssuntoMIME(assunto) {
   return `=?UTF-8?B?${Buffer.from(String(assunto), "utf8").toString("base64")}?=`;
 }
@@ -107,6 +113,85 @@ function montarMensagemMime({ from, to, replyTo, subject, text, html }) {
   return `${cabecalhos.join("\r\n")}\r\n\r\n${corpo}`;
 }
 
+function extrairCabecalho(headers = [], nome) {
+  const alvo = nome.toLowerCase();
+  const item = headers.find((h) => String(h?.name || "").toLowerCase() === alvo);
+  return item?.value || "";
+}
+
+function htmlParaTexto(html = "") {
+  return String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>|<\/div>|<\/li>|<\/tr>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#039;/gi, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function extrairCorpoTexto(payload) {
+  if (!payload) return "";
+
+  if (payload.mimeType === "text/plain" && payload.body?.data) {
+    return decodificarBase64Url(payload.body.data);
+  }
+
+  if (Array.isArray(payload.parts)) {
+    for (const parte of payload.parts) {
+      if (parte.mimeType === "text/plain" && parte.body?.data) {
+        return decodificarBase64Url(parte.body.data);
+      }
+    }
+
+    for (const parte of payload.parts) {
+      const textoAninhado = extrairCorpoTexto(parte);
+      if (textoAninhado) return textoAninhado;
+    }
+  }
+
+  if (payload.mimeType === "text/html" && payload.body?.data) {
+    return htmlParaTexto(decodificarBase64Url(payload.body.data));
+  }
+
+  if (Array.isArray(payload.parts)) {
+    for (const parte of payload.parts) {
+      if (parte.mimeType === "text/html" && parte.body?.data) {
+        return htmlParaTexto(decodificarBase64Url(parte.body.data));
+      }
+    }
+  }
+
+  return payload.body?.data ? decodificarBase64Url(payload.body.data) : "";
+}
+
+function limparRespostaCitada(texto = "") {
+  const linhas = String(texto).replace(/\r\n/g, "\n").split("\n");
+  const limpas = [];
+
+  for (const linha of linhas) {
+    const aparada = linha.trim();
+    if (/^em .* escre:\s*$/i.test(aparada)) break;
+    if (/^on .* wrote:\s*$/i.test(aparada)) break;
+    if (/^-{2,}\s*mensagem original\s*-{2,}$/i.test(aparada)) break;
+    if (/^>{1,}/.test(aparada)) continue;
+    limpas.push(linha);
+  }
+
+  return limpas.join("\n").trim() || String(texto).trim();
+}
+
+function extrairCodigoConversa(texto = "") {
+  const match = String(texto).match(/\[VISORA-(\d+)\]/i);
+  return match ? Number(match[1]) : null;
+}
+
 export async function criarConversa(dados) {
   const conexao = await db.getConnection();
 
@@ -150,7 +235,107 @@ export async function criarConversa(dados) {
   }
 }
 
+export async function sincronizarRespostasEmail(conversaIdFiltro = null) {
+  const accessToken = await obterAccessTokenGmail();
+  const remetente = resolverRemetenteGmail();
+
+  const consulta = conversaIdFiltro
+    ? `"[VISORA-${Number(conversaIdFiltro)}]"`
+    : `"[VISORA-"`;
+
+  const listaUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
+  listaUrl.searchParams.set("q", consulta);
+  listaUrl.searchParams.set("maxResults", "50");
+
+  const listaResp = await fetch(listaUrl.toString(), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const listaDados = await listaResp.json().catch(() => ({}));
+  if (!listaResp.ok) {
+    throw new Error(
+      `Falha ao listar mensagens recebidas na Gmail API (${listaResp.status}): ${listaDados.error?.message || "sem detalhe"}`
+    );
+  }
+
+  const mensagensLista = Array.isArray(listaDados.messages) ? listaDados.messages : [];
+  let importadas = 0;
+
+  for (const item of mensagensLista) {
+    const detalheResp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(item.id)}?format=full`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(15000),
+      }
+    );
+
+    const msgDetalhe = await detalheResp.json().catch(() => ({}));
+    if (!detalheResp.ok) continue;
+
+    const headers = msgDetalhe.payload?.headers || [];
+    const assunto = extrairCabecalho(headers, "Subject");
+    const de = extrairCabecalho(headers, "From");
+
+    const conversaId =
+      extrairCodigoConversa(assunto) ||
+      extrairCodigoConversa(msgDetalhe.snippet || "");
+
+    if (!conversaId) continue;
+    if (conversaIdFiltro && Number(conversaId) !== Number(conversaIdFiltro)) continue;
+
+    if (de.toLowerCase().includes(remetente.email.toLowerCase())) {
+      continue;
+    }
+
+    const conversa = await buscarConversaPorId(conversaId);
+    if (!conversa) continue;
+
+    const textoBruto = extrairCorpoTexto(msgDetalhe.payload) || msgDetalhe.snippet || "";
+    const mensagemLimpa = limparRespostaCitada(textoBruto);
+    if (!mensagemLimpa) continue;
+
+    const [jaExiste] = await db.execute(
+      `SELECT id
+       FROM mensagens
+       WHERE conversa_id = ?
+         AND autor = 'cliente'
+         AND mensagem = ?
+       LIMIT 1`,
+      [conversaId, mensagemLimpa]
+    );
+
+    if (jaExiste.length > 0) continue;
+
+    await db.execute(
+      `INSERT INTO mensagens
+       (conversa_id, autor, mensagem)
+       VALUES (?, 'cliente', ?)`,
+      [conversaId, mensagemLimpa]
+    );
+
+    await db.execute(
+      `UPDATE conversas
+       SET status = CASE WHEN status = 'encerrada' THEN status ELSE 'aberta' END,
+           atualizado_em = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [conversaId]
+    );
+
+    importadas++;
+  }
+
+  return { importadas };
+}
+
 export async function listarConversas() {
+  try {
+    await sincronizarRespostasEmail();
+  } catch (erro) {
+    console.error("Aviso ao sincronizar respostas de e-mail:", erro);
+  }
+
   const [resultado] = await db.execute(
     `SELECT
       c.id,
@@ -191,6 +376,12 @@ export async function buscarConversaPorId(id) {
 }
 
 export async function listarMensagens(conversaId) {
+  try {
+    await sincronizarRespostasEmail(conversaId);
+  } catch (erro) {
+    console.error("Aviso ao sincronizar respostas da conversa:", erro);
+  }
+
   const [resultado] = await db.execute(
     `SELECT *
      FROM mensagens
@@ -203,6 +394,12 @@ export async function listarMensagens(conversaId) {
 }
 
 export async function listarConversasPorUsuario(usuarioId) {
+  try {
+    await sincronizarRespostasEmail();
+  } catch (erro) {
+    console.error("Aviso ao sincronizar respostas do usuário:", erro);
+  }
+
   const [resultado] = await db.execute(
     `SELECT
       id,
