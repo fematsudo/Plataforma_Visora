@@ -21,10 +21,11 @@ const GRAVIDADES = new Set([
 const STATUS_TRANSITORIOS = new Set([429, 500, 502, 503, 504]);
 
 const MODELOS_PADRAO_CANDIDATOS = [
-  "gemini-3.8-flash",
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
 ];
 
-const TIMEOUT_GEMINI_MS = 10000;
+const TIMEOUT_GEMINI_MS = 20000;
 
 function erroHTTP(mensagem, statusCode = 400) {
   const erro = new Error(mensagem);
@@ -84,7 +85,7 @@ function ehModeloNaoEncontrado(erro) {
 
 function obterModelosCandidatos() {
   const modeloPrincipal = textoLimitado(
-    process.env.GEMINI_MODEL || "gemini-3.8-flash",
+    process.env.GEMINI_MODEL || "gemini-2.5-flash",
     100
   );
 
