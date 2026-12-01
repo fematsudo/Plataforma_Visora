@@ -317,9 +317,10 @@ export default function AdminGerenciamento() {
     if (!window.confirm(`Cancelar a assinatura #${item.id}? Esta ação não pode ser desfeita pelo painel.`)) return;
     executar(() => api(`/assinaturas/${item.id}/cancelar`, { method: "PATCH" }));
   }
-  function excluirUsuario() {
+  function excluirRegistro() {
     if (!exclusao) return;
-    executar(() => api(`/usuarios/${exclusao.id}`, { method: "DELETE", body: JSON.stringify({ confirmacao }) }));
+    const { item, tipo } = exclusao;
+    executar(() => api(`/${tipo}/${item.id}`, { method: "DELETE", body: JSON.stringify({ confirmacao }) }));
   }
   function trocarAba(id) {
     setAba(id);
@@ -360,7 +361,7 @@ export default function AdminGerenciamento() {
         </Acao>
         <Acao title="Editar usuário" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
         <Acao title={item.status_conta === "ativo" ? "Desativar usuário" : "Reativar usuário"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
-        <Acao title="Excluir permanentemente" variant="perigo" onClick={() => { setExclusao(item); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
+        <Acao title="Excluir permanentemente" variant="perigo" onClick={() => { setExclusao({ item, tipo: "usuarios" }); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
       </div>
     );
   };
@@ -369,6 +370,7 @@ export default function AdminGerenciamento() {
     <div className="flex items-center gap-2">
       <Acao title="Editar empresa" onClick={() => abrirEdicao(item)}><Pencil size={16} /></Acao>
       <Acao title={item.status === "ativa" ? "Desativar empresa" : "Reativar empresa"} variant="aviso" onClick={() => alterarStatus(item)}><Power size={16} /></Acao>
+      <Acao title="Excluir empresa permanentemente" variant="perigo" onClick={() => { setExclusao({ item, tipo: "empresas" }); setConfirmacao(""); }}><Trash2 size={16} /></Acao>
     </div>
   );
 
@@ -709,14 +711,30 @@ export default function AdminGerenciamento() {
         {exclusao && (
           <Modal onClose={() => setExclusao(null)} maxWidth="max-w-md" disabled={salvando}>
             <div className="space-y-4 p-6">
-              <h3 className="text-base font-bold text-rose-700 dark:text-rose-300">Excluir usuário #{exclusao.id}</h3>
+              <h3 className="text-base font-bold text-rose-700 dark:text-rose-300">
+                Excluir {exclusao.tipo === "empresas" ? "empresa" : "usuário"} #{exclusao.item.id}
+              </h3>
               <p className={`text-sm ${muted}`}>
-                Essa ação é permanente. Digite <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
+                {exclusao.tipo === "empresas" ? (
+                  <>
+                    Essa ação removerá permanentemente a empresa{" "}
+                    <strong className="text-[#273B31] dark:text-[#E5EDE5]">
+                      {exclusao.item.razao_social || `#${exclusao.item.id}`}
+                    </strong>{" "}
+                    e todos os seus dados vinculados. Digite{" "}
+                    <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
+                  </>
+                ) : (
+                  <>
+                    Essa ação é permanente. Digite{" "}
+                    <strong className="text-[#273B31] dark:text-[#E5EDE5]">EXCLUIR</strong> para confirmar.
+                  </>
+                )}
               </p>
               <input value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} placeholder="Digite EXCLUIR" className={campo} />
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setExclusao(null)} disabled={salvando} className={botaoNeutro}>Cancelar</button>
-                <button type="button" onClick={excluirUsuario} disabled={salvando || confirmacao !== "EXCLUIR"} className={botaoPerigo}><Trash2 size={16} /> {salvando ? "Excluindo..." : "Excluir"}</button>
+                <button type="button" onClick={excluirRegistro} disabled={salvando || confirmacao !== "EXCLUIR"} className={botaoPerigo}><Trash2 size={16} /> {salvando ? "Excluindo..." : "Excluir"}</button>
               </div>
             </div>
           </Modal>
