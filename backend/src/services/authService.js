@@ -1,4 +1,3 @@
-
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -77,7 +76,6 @@ export async function realizarLogin({
      LIMIT 2`,
     [login, login]
   );
-
 
   const [administradores] = await pool.execute(
     `SELECT
@@ -202,7 +200,6 @@ export async function realizarLogin({
     },
   };
 }
-
 
 export async function buscarPerfilUsuario(
   usuarioId,
@@ -348,7 +345,6 @@ export async function buscarPerfilUsuario(
   };
 }
 
-
 export async function atualizarPerfilUsuario(
   usuarioId,
   { nomeCompleto, email, telefone }
@@ -443,7 +439,6 @@ export async function atualizarPerfilUsuario(
   return buscarPerfilUsuario(usuarioId);
 }
 
-
 export async function alterarSenhaUsuario(
   usuarioId,
   { senhaAtual, novaSenha }
@@ -525,12 +520,10 @@ export async function alterarSenhaUsuario(
   };
 }
 
-
 const MENSAGEM_RECUPERACAO_USUARIO =
   "Se o e-mail estiver cadastrado, você receberá uma mensagem com seu nome de usuário.";
 
 export async function recuperarNomeUsuario(email) {
-
   if (
     typeof email !== "string" ||
     !email.trim()
@@ -557,7 +550,6 @@ export async function recuperarNomeUsuario(email) {
     );
   }
 
-
   const [usuarios] = await pool.execute(
     `SELECT
         id,
@@ -570,6 +562,12 @@ export async function recuperarNomeUsuario(email) {
      LIMIT 1`,
     [emailNormalizado]
   );
+
+  console.log("[esqueceu-usuario]", {
+    emailNormalizado,
+    encontrados: usuarios.length,
+    statusConta: usuarios[0]?.status_conta ?? null,
+  });
 
   if (!usuarios.length) {
     return {
@@ -592,12 +590,6 @@ export async function recuperarNomeUsuario(email) {
       para: usuario.email,
       nome: usuario.nome_completo,
       nomeUsuario: usuario.nome_usuario,
-
-      console.log("[esqueceu-usuario]", {
-  emailNormalizado,
-  encontrados: usuarios.length,
-  statusConta: usuarios[0]?.status_conta ?? null,
-});
     });
   } catch (erro) {
     console.error(
