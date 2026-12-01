@@ -78,15 +78,15 @@ function escaparHTML(valor = "") {
   return String(valor).replace(/[&<>"']/g, (caractere) => {
     switch (caractere) {
       case "&":
-        return "&";
+        return "&amp;";
       case "<":
-        return "<";
+        return "&lt;";
       case ">":
-        return ">";
+        return "&gt;";
       case '"':
-        return "&" + "quot;";
+        return "&quot;";
       case "'":
-        return "'";
+        return "&#39;";
       default:
         return caractere;
     }
@@ -138,7 +138,10 @@ function normalizarLinkSeguro(linkOuListaUrls, caminhoPadrao = "") {
     ) {
       const baseProd = new URL(frontendProd);
       url.protocol = baseProd.protocol;
-      url.host = baseProd.host;
+      url.username = "";
+      url.password = "";
+      url.hostname = baseProd.hostname;
+      url.port = baseProd.port;
     }
 
     if (caminhoPadrao && (!url.pathname || url.pathname === "/")) {
