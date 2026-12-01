@@ -888,151 +888,131 @@ export default function PlataformaPaginaAnalise() {
 
   return (
     <div className="v-pagina-analise v-fundo-animado relative flex min-h-screen flex-col overflow-x-clip bg-[#F2F2F2] text-[#273B31] transition-colors duration-300 dark:bg-[#111A14] dark:text-[#E5EDE5]">
-      {/* Textura pontilhada e detalhes decorativos do fundo */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-0 opacity-[0.18] [background-image:radial-gradient(#7E9971_0.8px,transparent_0.8px)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_82%)] dark:opacity-[0.12]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-28 top-[900px] h-80 w-80 rounded-full border border-[#7E9971]/20 dark:border-[#A3B18A]/15"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-[1450px] h-64 w-64 rounded-full border border-[#588157]/15 dark:border-[#A3B18A]/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[8%] top-[350px] h-28 w-28 animate-[spin_55s_linear_infinite] rounded-full border border-dashed border-[#7E9971]/20 dark:border-[#A3B18A]/15"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[12%] top-[1120px] h-3 w-3 animate-pulse rounded-full bg-[#7E9971]/35 shadow-[0_0_0_9px_rgba(126,153,113,0.06)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-[18%] top-[1680px] h-2 w-2 animate-pulse rounded-full bg-[#588157]/35 shadow-[0_0_0_8px_rgba(88,129,87,0.06)] [animation-delay:900ms]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-[42%] top-[2200px] h-40 w-40 animate-[pulse_8s_ease-in-out_infinite] rounded-full border border-[#A3B18A]/15"
-      />
+      {/* Camada decorativa contida dentro da altura da página */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 opacity-[0.18] [background-image:radial-gradient(#7E9971_0.8px,transparent_0.8px)] [background-size:26px_26px] [mask-image:linear-gradient(to_bottom,black,transparent_82%)] dark:opacity-[0.12]" />
+        <div className="absolute -right-28 top-[900px] h-80 w-80 rounded-full border border-[#7E9971]/20 dark:border-[#A3B18A]/15" />
+        <div className="absolute -left-24 top-[1450px] h-64 w-64 rounded-full border border-[#588157]/15 dark:border-[#A3B18A]/10" />
+        <div className="absolute right-[8%] top-[350px] h-28 w-28 animate-[spin_55s_linear_infinite] rounded-full border border-dashed border-[#7E9971]/20 dark:border-[#A3B18A]/15" />
+        <div className="absolute left-[12%] top-[1120px] h-3 w-3 animate-pulse rounded-full bg-[#7E9971]/35 shadow-[0_0_0_9px_rgba(126,153,113,0.06)]" />
+        <div className="absolute right-[18%] top-[1680px] h-2 w-2 animate-pulse rounded-full bg-[#588157]/35 shadow-[0_0_0_8px_rgba(88,129,87,0.06)] [animation-delay:900ms]" />
+        <div className="absolute left-[42%] top-[2200px] h-40 w-40 animate-[pulse_8s_ease-in-out_infinite] rounded-full border border-[#A3B18A]/15" />
 
-      {/* Auras decorativas */}
-      <div className="v-flutuar pointer-events-none absolute -top-40 left-[20%] h-[430px] w-[430px] rounded-full bg-[#A3B18A]/20 blur-[110px] dark:bg-[#588157]/15" />
-      <div className="v-flutuar-2 pointer-events-none absolute right-[-140px] top-[480px] h-[380px] w-[380px] rounded-full bg-[#588157]/10 blur-[100px] dark:bg-[#588157]/10" />
-      <div className="v-flutuar pointer-events-none absolute bottom-[-150px] left-[25%] h-[400px] w-[400px] rounded-full bg-[#A3B18A]/15 blur-[120px] dark:bg-[#7E9971]/10" />
+        {/* Auras decorativas */}
+        <div className="v-flutuar absolute -top-40 left-[20%] h-[430px] w-[430px] rounded-full bg-[#A3B18A]/20 blur-[110px] dark:bg-[#588157]/15" />
+        <div className="v-flutuar-2 absolute right-[-140px] top-[480px] h-[380px] w-[380px] rounded-full bg-[#588157]/10 blur-[100px] dark:bg-[#588157]/10" />
+        <div className="v-flutuar absolute bottom-0 left-[25%] h-[400px] w-[400px] rounded-full bg-[#A3B18A]/15 blur-[120px] dark:bg-[#7E9971]/10" />
 
-      {/* Linhas curvas decorativas (desenhadas ao carregar) */}
-      <svg
-        className="pointer-events-none absolute right-0 top-0 hidden h-[1800px] w-[650px] opacity-40 lg:block"
-        viewBox="0 0 650 1800"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M650 30C500 30 500 170 350 170S200 310 50 310"
-          pathLength="1"
-          stroke="#7E9971"
-          strokeWidth="1"
-          className="v-linha"
-          style={{ "--atraso": "200ms" }}
-        />
-        <path
-          d="M650 70C520 70 520 210 370 210S220 350 70 350"
-          pathLength="1"
-          stroke="#A3B18A"
-          strokeWidth="1"
-          className="v-linha"
-          style={{ "--atraso": "450ms" }}
-        />
-        <path
-          d="M650 110C540 110 540 250 390 250S240 390 90 390"
-          pathLength="1"
-          stroke="#588157"
-          strokeWidth="1"
-          className="v-linha"
-          style={{ "--atraso": "700ms" }}
-        />
-        <path
-          d="M650 560C510 560 510 700 365 700S220 840 65 840"
-          pathLength="1"
-          stroke="#7E9971"
-          strokeWidth="1"
-          className="v-linha"
-          style={{ "--atraso": "900ms" }}
-        />
-        <path
-          d="M650 610C530 610 530 750 385 750S240 890 85 890"
-          pathLength="1"
-          stroke="#A3B18A"
-          strokeWidth="0.9"
-          className="v-linha"
-          style={{ "--atraso": "1100ms" }}
-        />
-        <path
-          d="M650 1040C520 1040 520 1180 375 1180S230 1320 75 1320"
-          pathLength="1"
-          stroke="#588157"
-          strokeWidth="1"
-          className="v-linha"
-          style={{ "--atraso": "1300ms" }}
-        />
-        <path
-          d="M650 1090C540 1090 540 1230 395 1230S250 1370 95 1370"
-          pathLength="1"
-          stroke="#A3B18A"
-          strokeWidth="0.9"
-          className="v-linha"
-          style={{ "--atraso": "1500ms" }}
-        />
-        <circle cx="365" cy="700" r="4" fill="#7E9971" className="v-ponto" style={{ "--atraso": "1700ms" }} />
-        <circle cx="385" cy="750" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "1900ms" }} />
-        <circle cx="375" cy="1180" r="4" fill="#588157" className="v-ponto" style={{ "--atraso": "2100ms" }} />
-        <circle cx="395" cy="1230" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2300ms" }} />
-        <circle cx="350" cy="170" r="4" fill="#588157" className="v-ponto" style={{ "--atraso": "1400ms" }} />
-        <circle cx="370" cy="210" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "1650ms" }} />
-        <circle cx="390" cy="250" r="4" fill="#7E9971" className="v-ponto" style={{ "--atraso": "1900ms" }} />
-        <path
-          d="M640 390C500 390 500 500 360 500S220 610 80 610"
-          pathLength="1"
-          stroke="#A3B18A"
-          strokeWidth="0.8"
-          className="v-linha"
-          style={{ "--atraso": "1750ms" }}
-        />
-        <path
-          d="M650 430C520 430 520 540 380 540S240 650 100 650"
-          pathLength="1"
-          stroke="#588157"
-          strokeWidth="0.8"
-          className="v-linha"
-          style={{ "--atraso": "1950ms" }}
-        />
-        <path
-          d="M650 880C510 880 510 990 370 990S230 1100 90 1100"
-          pathLength="1"
-          stroke="#7E9971"
-          strokeWidth="0.9"
-          className="v-linha"
-          style={{ "--atraso": "2150ms" }}
-        />
-        <path
-          d="M650 930C530 930 530 1040 390 1040S250 1150 110 1150"
-          pathLength="1"
-          stroke="#A3B18A"
-          strokeWidth="0.8"
-          className="v-linha"
-          style={{ "--atraso": "2350ms" }}
-        />
-        <circle cx="360" cy="500" r="3.5" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2450ms" }} />
-        <circle cx="380" cy="540" r="3" fill="#588157" className="v-ponto" style={{ "--atraso": "2600ms" }} />
-        <circle cx="370" cy="990" r="3.5" fill="#7E9971" className="v-ponto" style={{ "--atraso": "2750ms" }} />
-        <circle cx="390" cy="1040" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2900ms" }} />
-        <circle cx="520" cy="1510" r="34" stroke="#7E9971" strokeOpacity="0.22" strokeWidth="1" />
-        <circle cx="520" cy="1510" r="20" stroke="#A3B18A" strokeOpacity="0.28" strokeWidth="1" />
-        <circle cx="520" cy="1510" r="3" fill="#588157" className="v-ponto" style={{ "--atraso": "3100ms" }} />
-      </svg>
+        {/* Linhas curvas decorativas */}
+        <svg
+          className="absolute right-0 top-0 hidden h-[1800px] w-[650px] opacity-40 lg:block"
+          viewBox="0 0 650 1800"
+          fill="none"
+        >
+          <path
+            d="M650 30C500 30 500 170 350 170S200 310 50 310"
+            pathLength="1"
+            stroke="#7E9971"
+            strokeWidth="1"
+            className="v-linha"
+            style={{ "--atraso": "200ms" }}
+          />
+          <path
+            d="M650 70C520 70 520 210 370 210S220 350 70 350"
+            pathLength="1"
+            stroke="#A3B18A"
+            strokeWidth="1"
+            className="v-linha"
+            style={{ "--atraso": "450ms" }}
+          />
+          <path
+            d="M650 110C540 110 540 250 390 250S240 390 90 390"
+            pathLength="1"
+            stroke="#588157"
+            strokeWidth="1"
+            className="v-linha"
+            style={{ "--atraso": "700ms" }}
+          />
+          <path
+            d="M650 560C510 560 510 700 365 700S220 840 65 840"
+            pathLength="1"
+            stroke="#7E9971"
+            strokeWidth="1"
+            className="v-linha"
+            style={{ "--atraso": "900ms" }}
+          />
+          <path
+            d="M650 610C530 610 530 750 385 750S240 890 85 890"
+            pathLength="1"
+            stroke="#A3B18A"
+            strokeWidth="0.9"
+            className="v-linha"
+            style={{ "--atraso": "1100ms" }}
+          />
+          <path
+            d="M650 1040C520 1040 520 1180 375 1180S230 1320 75 1320"
+            pathLength="1"
+            stroke="#588157"
+            strokeWidth="1"
+            className="v-linha"
+            style={{ "--atraso": "1300ms" }}
+          />
+          <path
+            d="M650 1090C540 1090 540 1230 395 1230S250 1370 95 1370"
+            pathLength="1"
+            stroke="#A3B18A"
+            strokeWidth="0.9"
+            className="v-linha"
+            style={{ "--atraso": "1500ms" }}
+          />
+          <circle cx="365" cy="700" r="4" fill="#7E9971" className="v-ponto" style={{ "--atraso": "1700ms" }} />
+          <circle cx="385" cy="750" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "1900ms" }} />
+          <circle cx="375" cy="1180" r="4" fill="#588157" className="v-ponto" style={{ "--atraso": "2100ms" }} />
+          <circle cx="395" cy="1230" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2300ms" }} />
+          <circle cx="350" cy="170" r="4" fill="#588157" className="v-ponto" style={{ "--atraso": "1400ms" }} />
+          <circle cx="370" cy="210" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "1650ms" }} />
+          <circle cx="390" cy="250" r="4" fill="#7E9971" className="v-ponto" style={{ "--atraso": "1900ms" }} />
+          <path
+            d="M640 390C500 390 500 500 360 500S220 610 80 610"
+            pathLength="1"
+            stroke="#A3B18A"
+            strokeWidth="0.8"
+            className="v-linha"
+            style={{ "--atraso": "1750ms" }}
+          />
+          <path
+            d="M650 430C520 430 520 540 380 540S240 650 100 650"
+            pathLength="1"
+            stroke="#588157"
+            strokeWidth="0.8"
+            className="v-linha"
+            style={{ "--atraso": "1950ms" }}
+          />
+          <path
+            d="M650 880C510 880 510 990 370 990S230 1100 90 1100"
+            pathLength="1"
+            stroke="#7E9971"
+            strokeWidth="0.9"
+            className="v-linha"
+            style={{ "--atraso": "2150ms" }}
+          />
+          <path
+            d="M650 930C530 930 530 1040 390 1040S250 1150 110 1150"
+            pathLength="1"
+            stroke="#A3B18A"
+            strokeWidth="0.8"
+            className="v-linha"
+            style={{ "--atraso": "2350ms" }}
+          />
+          <circle cx="360" cy="500" r="3.5" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2450ms" }} />
+          <circle cx="380" cy="540" r="3" fill="#588157" className="v-ponto" style={{ "--atraso": "2600ms" }} />
+          <circle cx="370" cy="990" r="3.5" fill="#7E9971" className="v-ponto" style={{ "--atraso": "2750ms" }} />
+          <circle cx="390" cy="1040" r="3" fill="#A3B18A" className="v-ponto" style={{ "--atraso": "2900ms" }} />
+          <circle cx="520" cy="1510" r="34" stroke="#7E9971" strokeOpacity="0.22" strokeWidth="1" />
+          <circle cx="520" cy="1510" r="20" stroke="#A3B18A" strokeOpacity="0.28" strokeWidth="1" />
+          <circle cx="520" cy="1510" r="3" fill="#588157" className="v-ponto" style={{ "--atraso": "3100ms" }} />
+        </svg>
+      </div>
 
       <SidebarPlataforma collapsed={collapsed} setCollapsed={alterarSidebar} />
 
@@ -1040,11 +1020,11 @@ export default function PlataformaPaginaAnalise() {
 
       <main
         style={{ visibility: sidebarSincronizada ? "visible" : "hidden" }}
-        className={`relative z-10 ml-[70px] flex min-w-0 flex-1 flex-col px-3 pb-0 pt-8 sm:px-5 md:ml-[82px] lg:px-8 ${
+        className={`relative z-10 ml-[70px] flex min-w-0 flex-1 flex-col pt-8 md:ml-[82px] ${
           animarMargemAoClicar ? "transition-[margin-left] duration-300 ease-in-out" : "transition-none"
         } ${collapsed ? "lg:ml-[82px]" : "lg:ml-[270px]"}`}
       >
-        <div className="@container mx-auto w-full min-w-0 max-w-[1600px] flex-1">
+        <div className="@container mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-3 sm:px-5 lg:px-8">
           {/* Cabeçalho */}
           <header className="mb-9 flex min-w-0 flex-col justify-between gap-5 @min-[1050px]:flex-row @min-[1050px]:items-center">
             <div>
@@ -1667,7 +1647,7 @@ export default function PlataformaPaginaAnalise() {
               </section>
 
               {/* Insights */}
-              <Revelar className="mb-4">
+              <Revelar className="mb-10">
                 <section className="v-insight-painel relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#273B31] via-[#344E41] to-[#588157] p-6 text-white shadow-lg shadow-[#344E41]/10 transition-all duration-700 ease-out sm:p-8">
                   <div className="v-flutuar pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border border-white/10" />
                   <div className="v-flutuar-2 pointer-events-none absolute -right-2 -top-10 h-44 w-44 rounded-full border border-white/10" />
@@ -1733,7 +1713,7 @@ export default function PlataformaPaginaAnalise() {
           )}
         </div>
 
-        <div className="mx-auto mt-auto w-full max-w-[1600px] pt-6">
+        <div className="mt-auto w-full [&>*]:!mb-0 [&>*]:!pb-6">
           <FooterPlataforma />
         </div>
       </main>
