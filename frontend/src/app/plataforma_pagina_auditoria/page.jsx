@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -37,9 +36,6 @@ import {
   atualizarStatusAuditoria,
   buscarEmpresaContabil,
 } from "@/lib/api";
-
-
-
 
 const TIPOS = {
   duplicidade: "Possível duplicidade",
@@ -82,11 +78,19 @@ const botaoSecundario =
   "dark:border-[#34483A] dark:bg-[#273B31] " +
   "dark:text-[#E5EDE5] dark:hover:bg-[#34483A]";
 
+// text-base no celular evita o zoom automático do iOS ao focar no campo
 const campo =
-  "w-full rounded-xl border border-[#DAD7CD] bg-white " +
-  "px-3 py-2.5 text-sm text-[#273B31] outline-none " +
+  "w-full min-w-0 rounded-xl border border-[#DAD7CD] bg-white " +
+  "px-3 py-2.5 text-base text-[#273B31] outline-none sm:text-sm " +
   "focus:border-[#588157] dark:border-[#34483A] " +
   "dark:bg-[#1C2920] dark:text-[#E5EDE5]";
+
+// Células da tabela: viram "linhas com rótulo" no celular/tablet e células normais no desktop
+const tdMovel =
+  "flex items-center justify-between gap-3 border-t border-[#E5E9E1] px-4 py-2.5 " +
+  "before:text-xs before:font-semibold before:uppercase before:text-[#859488] " +
+  "before:content-[attr(data-label)] dark:border-[#34483A] " +
+  "lg:table-cell lg:border-0 lg:px-5 lg:py-4 lg:before:hidden";
 
 function dataFormatada(valor) {
   if (!valor) return "Não informado";
@@ -166,7 +170,6 @@ function obterToken() {
 }
 
 function extrairEmpresaId(resposta) {
-
   const candidatos = [
     resposta?.empresa?.id,
     resposta?.empresa?.empresa_id,
@@ -189,10 +192,7 @@ function extrairEmpresaId(resposta) {
   return null;
 }
 
-
-
 export default function Page() {
-
   const [collapsed, setCollapsed] = useState(false);
   const [sidebarSincronizada, setSidebarSincronizada] = useState(false);
   const [animarMargemAoClicar, setAnimarMargemAoClicar] = useState(false);
@@ -234,15 +234,12 @@ export default function Page() {
     });
   }, []);
 
-
   const [token, setToken] = useState("");
   const [empresaId, setEmpresaId] = useState(null);
 
-  const [carregandoInicial, setCarregandoInicial] =
-    useState(true);
+  const [carregandoInicial, setCarregandoInicial] = useState(true);
 
-  const [carregandoDados, setCarregandoDados] =
-    useState(false);
+  const [carregandoDados, setCarregandoDados] = useState(false);
 
   const [executando, setExecutando] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -272,8 +269,7 @@ export default function Page() {
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
-  const [filtroGravidade, setFiltroGravidade] =
-    useState("");
+  const [filtroGravidade, setFiltroGravidade] = useState("");
 
   const [pagina, setPagina] = useState(1);
 
@@ -283,11 +279,7 @@ export default function Page() {
   const [novoStatus, setNovoStatus] = useState("");
   const [observacao, setObservacao] = useState("");
 
-  const [mostrarHistorico, setMostrarHistorico] =
-    useState(false);
-
-  
-  
+  const [mostrarHistorico, setMostrarHistorico] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -300,21 +292,18 @@ export default function Page() {
         const tokenAtual = obterToken();
 
         if (!tokenAtual) {
-          throw new Error(
-            "Sessão não encontrada. Faça login novamente."
-          );
+          throw new Error("Sessão não encontrada. Faça login novamente.");
         }
 
-        const respostaEmpresa =
-          await buscarEmpresaContabil(tokenAtual);
+        const respostaEmpresa = await buscarEmpresaContabil(tokenAtual);
 
         const id = extrairEmpresaId(respostaEmpresa);
 
         if (!id) {
           throw new Error(
             "Não foi possível identificar a empresa. " +
-            "Verifique o formato retornado por " +
-            "buscarEmpresaContabil()."
+              "Verifique o formato retornado por " +
+              "buscarEmpresaContabil()."
           );
         }
 
@@ -340,8 +329,6 @@ export default function Page() {
     };
   }, []);
 
-  
-
   const carregarDados = useCallback(
     async (mostrarCarregamento = true) => {
       if (!token || !empresaId) return;
@@ -356,31 +343,19 @@ export default function Page() {
         const filtros = {
           pagina,
           limite: 20,
-          ...(filtroTipo
-            ? { tipo: filtroTipo }
-            : {}),
-          ...(filtroStatus
-            ? { status: filtroStatus }
-            : {}),
-          ...(filtroGravidade
-            ? { gravidade: filtroGravidade }
-            : {}),
+          ...(filtroTipo ? { tipo: filtroTipo } : {}),
+          ...(filtroStatus ? { status: filtroStatus } : {}),
+          ...(filtroGravidade ? { gravidade: filtroGravidade } : {}),
         };
 
-        const [
-          respostaLista,
-          respostaResumo,
-          respostaHistorico,
-        ] = await Promise.all([
+        const [respostaLista, respostaResumo, respostaHistorico] = await Promise.all([
           buscarAuditoria(empresaId, token, filtros),
           buscarResumoAuditoria(empresaId, token),
           buscarHistoricoAuditoria(empresaId, token),
         ]);
 
         setApontamentos(
-          Array.isArray(respostaLista?.apontamentos)
-            ? respostaLista.apontamentos
-            : []
+          Array.isArray(respostaLista?.apontamentos) ? respostaLista.apontamentos : []
         );
 
         setPaginacao(
@@ -404,35 +379,22 @@ export default function Page() {
         );
 
         setHistorico(
-          Array.isArray(respostaHistorico?.execucoes)
-            ? respostaHistorico.execucoes
-            : []
+          Array.isArray(respostaHistorico?.execucoes) ? respostaHistorico.execucoes : []
         );
       } catch (error) {
-        setErro(
-          error.message ||
-          "Não foi possível carregar a auditoria."
-        );
+        setErro(error.message || "Não foi possível carregar a auditoria.");
       } finally {
         if (mostrarCarregamento) {
           setCarregandoDados(false);
         }
       }
     },
-    [
-      token,
-      empresaId,
-      pagina,
-      filtroTipo,
-      filtroStatus,
-      filtroGravidade,
-    ]
+    [token, empresaId, pagina, filtroTipo, filtroStatus, filtroGravidade]
   );
 
   useEffect(() => {
     carregarDados();
   }, [carregarDados]);
-
 
   async function iniciarAuditoria() {
     if (!empresaId || !token || executando) return;
@@ -442,36 +404,26 @@ export default function Page() {
     setAviso("");
 
     try {
-      const resultado = await executarAuditoria(
-        empresaId,
-        token
-      );
+      const resultado = await executarAuditoria(empresaId, token);
 
       setAviso(
         `Auditoria concluída. ` +
-        `${numero(resultado.totalAnalisadas)} movimentações analisadas e ` +
-        `${numero(resultado.novosApontamentos)} novos apontamentos.`
+          `${numero(resultado.totalAnalisadas)} movimentações analisadas e ` +
+          `${numero(resultado.novosApontamentos)} novos apontamentos.`
       );
 
       await carregarDados(false);
     } catch (error) {
-      setErro(
-        error.message ||
-        "Não foi possível executar a auditoria."
-      );
+      setErro(error.message || "Não foi possível executar a auditoria.");
     } finally {
       setExecutando(false);
     }
   }
 
-  
-
   function abrirDetalhes(item) {
     setSelecionado(item);
     setNovoStatus(item.status);
-    setObservacao(
-      item.observacao_resolucao || ""
-    );
+    setObservacao(item.observacao_resolucao || "");
     setErro("");
   }
 
@@ -497,13 +449,8 @@ export default function Page() {
       return;
     }
 
-    if (
-      ["resolvido", "ignorado"].includes(novoStatus) &&
-      !observacao.trim()
-    ) {
-      setErro(
-        "Informe uma justificativa para finalizar o apontamento."
-      );
+    if (["resolvido", "ignorado"].includes(novoStatus) && !observacao.trim()) {
+      setErro("Informe uma justificativa para finalizar o apontamento.");
       return;
     }
 
@@ -523,27 +470,18 @@ export default function Page() {
       setSelecionado(null);
       setObservacao("");
 
-      setAviso(
-        "Status do apontamento atualizado com sucesso."
-      );
+      setAviso("Status do apontamento atualizado com sucesso.");
 
       await carregarDados(false);
     } catch (error) {
-      setErro(
-        error.message ||
-        "Não foi possível atualizar o status."
-      );
+      setErro(error.message || "Não foi possível atualizar o status.");
     } finally {
       setSalvando(false);
     }
   }
 
-  
-
   function alterarTipo(tipo) {
-    setFiltroTipo((atual) =>
-      atual === tipo ? "" : tipo
-    );
+    setFiltroTipo((atual) => (atual === tipo ? "" : tipo));
     setPagina(1);
   }
 
@@ -578,9 +516,7 @@ export default function Page() {
   }, [apontamentos, busca]);
 
   const finalizado = selecionado
-    ? ["resolvido", "ignorado"].includes(
-        selecionado.status
-      )
+    ? ["resolvido", "ignorado"].includes(selecionado.status)
     : false;
 
   const indicadores = [
@@ -635,13 +571,9 @@ export default function Page() {
     setFiltroStatus(tipo);
   }
 
-
   return (
     <>
-      <SidebarPlataforma
-        collapsed={collapsed}
-        setCollapsed={alterarSidebar}
-      />
+      <SidebarPlataforma collapsed={collapsed} setCollapsed={alterarSidebar} />
 
       <main
         style={{ visibility: sidebarSincronizada ? "visible" : "hidden" }}
@@ -652,10 +584,11 @@ export default function Page() {
           ${animarMargemAoClicar ? "transition-[margin] duration-300" : "transition-none"}
           dark:bg-[#111A14] dark:text-[#E5EDE5]
           ml-[70px] w-[calc(100%-70px)]
+          md:ml-[82px] md:w-[calc(100%-82px)]
           ${
             collapsed
-              ? "md:ml-[82px] md:w-[calc(100%-82px)]"
-              : "md:ml-[270px] md:w-[calc(100%-270px)]"
+              ? "lg:ml-[82px] lg:w-[calc(100%-82px)]"
+              : "lg:ml-[270px] lg:w-[calc(100%-270px)]"
           }
         `}
       >
@@ -672,43 +605,37 @@ export default function Page() {
               backgroundImage:
                 "linear-gradient(to right, #7E9971 1px, transparent 1px), linear-gradient(to bottom, #7E9971 1px, transparent 1px)",
               backgroundSize: "52px 52px",
-              maskImage:
-                "linear-gradient(to bottom, black, transparent 85%)",
+              maskImage: "linear-gradient(to bottom, black, transparent 85%)",
             }}
           />
 
-          <div className="absolute -right-40 -top-32 h-[500px] w-[500px] rounded-full bg-[#A3B18A]/30 blur-[110px] dark:bg-[#588157]/15" />
+          <div className="absolute -right-24 -top-20 h-[300px] w-[300px] rounded-full bg-[#A3B18A]/30 blur-[90px] dark:bg-[#588157]/15 sm:-right-40 sm:-top-32 sm:h-[500px] sm:w-[500px] sm:blur-[110px]" />
         </div>
 
         {/* CABEÇALHO */}
-        <header className="border-b border-[#DAD7CD] bg-white/90 px-4 py-7 dark:border-[#34483A] dark:bg-[#1C2920]/90 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-end">
-            <div>
-              <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#588157] dark:text-[#A3B18A]">
+        <header className="border-b border-[#DAD7CD] bg-white/90 px-3 py-5 dark:border-[#34483A] dark:bg-[#1C2920]/90 sm:px-6 sm:py-7 lg:px-8">
+          <div className="mx-auto flex w-full max-w-[1600px] flex-col justify-between gap-5 xl:flex-row xl:items-end">
+            <div className="min-w-0">
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm font-medium text-[#588157] dark:text-[#A3B18A]">
                 <span>Plataforma</span>
                 <ChevronRight size={15} />
                 <span>Auditoria</span>
               </div>
 
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+              <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
                 Auditoria de{" "}
-                <span className="text-[#588157] dark:text-[#A3B18A]">
-                  Registros
-                </span>
+                <span className="text-[#588157] dark:text-[#A3B18A]">Registros</span>
               </h1>
 
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6A7C70] dark:text-[#A3B18A]">
-                Identifique possíveis inconsistências
-                financeiras, acompanhe apontamentos e
+                Identifique possíveis inconsistências financeiras, acompanhe apontamentos e
                 revise os resultados das análises com IA.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
               <button
-                onClick={() =>
-                  setMostrarHistorico((atual) => !atual)
-                }
+                onClick={() => setMostrarHistorico((atual) => !atual)}
                 className={botaoSecundario}
               >
                 <History size={17} />
@@ -717,66 +644,46 @@ export default function Page() {
 
               <button
                 onClick={() => carregarDados()}
-                disabled={
-                  carregandoDados ||
-                  carregandoInicial ||
-                  !empresaId
-                }
+                disabled={carregandoDados || carregandoInicial || !empresaId}
                 className={botaoSecundario}
               >
-                <RefreshCw
-                  size={17}
-                  className={
-                    carregandoDados ? "animate-spin" : ""
-                  }
-                />
+                <RefreshCw size={17} className={carregandoDados ? "animate-spin" : ""} />
                 Atualizar
               </button>
 
               <button
                 onClick={iniciarAuditoria}
-                disabled={
-                  executando ||
-                  carregandoInicial ||
-                  !empresaId
-                }
-                className={botao}
+                disabled={executando || carregandoInicial || !empresaId}
+                className={`${botao} col-span-2 sm:col-span-1`}
               >
                 {executando ? (
-                  <Loader2
-                    size={17}
-                    className="animate-spin"
-                  />
+                  <Loader2 size={17} className="animate-spin" />
                 ) : (
                   <Sparkles size={17} />
                 )}
 
-                {executando
-                  ? "Analisando..."
-                  : "Executar auditoria"}
+                {executando ? "Analisando..." : "Executar auditoria"}
               </button>
             </div>
           </div>
         </header>
 
-        <div className="space-y-6 px-3 py-6 sm:px-5 lg:px-6">
+        <div className="mx-auto w-full max-w-[1600px] space-y-5 px-3 py-5 sm:space-y-6 sm:px-5 sm:py-6 lg:px-8">
           {/* MENSAGENS */}
           {erro && (
             <div
               role="alert"
-              className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+              className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300 sm:p-4"
             >
-              <div className="flex items-start gap-2">
-                <AlertTriangle
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                />
-                <span>{erro}</span>
+              <div className="flex min-w-0 items-start gap-2">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                <span className="min-w-0 break-words">{erro}</span>
               </div>
 
               <button
                 onClick={() => setErro("")}
                 aria-label="Fechar erro"
+                className="shrink-0"
               >
                 <X size={17} />
               </button>
@@ -786,19 +693,17 @@ export default function Page() {
           {aviso && (
             <div
               role="status"
-              className="flex items-start justify-between gap-3 rounded-xl border border-[#A3B18A] bg-[#EDF2EA] p-4 text-sm text-[#344E41] dark:border-[#455C48] dark:bg-[#273B31] dark:text-[#D6E8CD]"
+              className="flex items-start justify-between gap-3 rounded-xl border border-[#A3B18A] bg-[#EDF2EA] p-3 text-sm text-[#344E41] dark:border-[#455C48] dark:bg-[#273B31] dark:text-[#D6E8CD] sm:p-4"
             >
-              <div className="flex items-start gap-2">
-                <CheckCircle2
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                />
-                <span>{aviso}</span>
+              <div className="flex min-w-0 items-start gap-2">
+                <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                <span className="min-w-0 break-words">{aviso}</span>
               </div>
 
               <button
                 onClick={() => setAviso("")}
                 aria-label="Fechar aviso"
+                className="shrink-0"
               >
                 <X size={17} />
               </button>
@@ -807,21 +712,18 @@ export default function Page() {
 
           {/* EXECUÇÃO */}
           {executando && (
-            <div className={`${card} p-5`}>
+            <div className={`${card} p-4 sm:p-5`}>
               <div className="flex items-start gap-3">
                 <Loader2
                   size={22}
                   className="shrink-0 animate-spin text-[#588157]"
                 />
 
-                <div>
-                  <h2 className="font-semibold">
-                    Auditoria em andamento
-                  </h2>
+                <div className="min-w-0">
+                  <h2 className="font-semibold">Auditoria em andamento</h2>
 
                   <p className="mt-1 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
-                    O backend está analisando os registros
-                    financeiros com Gemini. Aguarde a
+                    O backend está analisando os registros financeiros com Gemini. Aguarde a
                     conclusão antes de iniciar outra análise.
                   </p>
                 </div>
@@ -831,59 +733,44 @@ export default function Page() {
 
           {/* INDICADORES */}
           <section>
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">
-                Visão geral
-              </h2>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold">Visão geral</h2>
 
               {carregandoDados && (
                 <span className="flex items-center gap-2 text-xs text-[#6A7C70]">
-                  <Loader2
-                    size={14}
-                    className="animate-spin"
-                  />
+                  <Loader2 size={14} className="animate-spin" />
                   Atualizando
                 </span>
               )}
             </div>
 
-            <div
-              className="grid gap-4"
-              style={{
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(min(100%, 210px), 1fr))",
-              }}
-            >
-              {indicadores.map((item) => {
+            <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+              {indicadores.map((item, i) => {
                 const Icone = item.icone;
+                const ultimo = i === indicadores.length - 1;
 
                 return (
                   <button
                     key={item.titulo}
-                    onClick={() =>
-                      clicarIndicador(item.tipo)
-                    }
-                    className={`${card} p-5 text-left transition hover:-translate-y-1 hover:border-[#588157] hover:shadow-lg`}
+                    onClick={() => clicarIndicador(item.tipo)}
+                    className={`${card} min-w-0 p-4 text-left transition hover:-translate-y-1 hover:border-[#588157] hover:shadow-lg sm:p-5 ${
+                      ultimo ? "min-[460px]:col-span-2 lg:col-span-1" : ""
+                    }`}
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EDF2EA] text-[#588157] dark:bg-[#273B31] dark:text-[#A3B18A]">
                         <Icone size={22} />
                       </div>
 
-                      <ChevronRight
-                        size={17}
-                        className="text-[#A3B18A]"
-                      />
+                      <ChevronRight size={17} className="text-[#A3B18A]" />
                     </div>
 
                     <p className="mt-4 text-sm font-medium text-[#6A7C70] dark:text-[#A3B18A]">
                       {item.titulo}
                     </p>
 
-                    <p className="mt-1 text-3xl font-bold">
-                      {carregandoInicial
-                        ? "..."
-                        : numero(item.valor)}
+                    <p className="mt-1 text-2xl font-bold sm:text-3xl">
+                      {carregandoInicial ? "..." : numero(item.valor)}
                     </p>
 
                     <p className="mt-2 text-xs text-[#859488] dark:text-[#91A696]">
@@ -898,13 +785,10 @@ export default function Page() {
           {/* HISTÓRICO */}
           {mostrarHistorico && (
             <section className={`${card} overflow-hidden`}>
-              <div className="flex items-center justify-between border-b border-[#DAD7CD] p-5 dark:border-[#34483A]">
-                <div>
+              <div className="flex items-center justify-between gap-3 border-b border-[#DAD7CD] p-4 dark:border-[#34483A] sm:p-5">
+                <div className="min-w-0">
                   <h2 className="flex items-center gap-2 font-bold">
-                    <History
-                      size={19}
-                      className="text-[#588157]"
-                    />
+                    <History size={19} className="shrink-0 text-[#588157]" />
                     Histórico de auditorias
                   </h2>
 
@@ -916,13 +800,14 @@ export default function Page() {
                 <button
                   onClick={() => setMostrarHistorico(false)}
                   aria-label="Fechar histórico"
+                  className="shrink-0"
                 >
                   <X size={19} />
                 </button>
               </div>
 
               {historico.length === 0 ? (
-                <p className="p-6 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
+                <p className="p-5 text-sm text-[#6A7C70] dark:text-[#A3B18A] sm:p-6">
                   Nenhuma execução registrada.
                 </p>
               ) : (
@@ -932,40 +817,33 @@ export default function Page() {
                       key={item.id}
                       className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                     >
-                      <div>
-                        <p className="font-semibold">
-                          Auditoria #{item.id}
+                      <div className="min-w-0">
+                        <p className="font-semibold">Auditoria #{item.id}</p>
+
+                        <p className="mt-1 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
+                          {dataFormatada(item.iniciada_em || item.criado_em)}
                         </p>
 
                         <p className="mt-1 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                          {dataFormatada(
-                            item.iniciada_em ||
-                              item.criado_em
-                          )}
-                        </p>
-
-                        <p className="mt-1 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                          {numero(item.total_analisadas)}{" "}
-                          movimentações analisadas ·{" "}
-                          {numero(item.total_apontamentos)}{" "}
-                          novos apontamentos
+                          {numero(item.total_analisadas)} movimentações analisadas ·{" "}
+                          {numero(item.total_apontamentos)} novos apontamentos
                         </p>
 
                         {item.erro_resumo && (
-                          <p className="mt-1 text-xs text-red-600">
+                          <p className="mt-1 break-words text-xs text-red-600">
                             {item.erro_resumo}
                           </p>
                         )}
                       </div>
 
                       <Etiqueta
-                        className={
+                        className={`shrink-0 self-start sm:self-center ${
                           item.status === "concluida"
                             ? corStatus("resolvido")
                             : item.status === "erro"
                             ? "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300"
                             : corStatus("em_analise")
-                        }
+                        }`}
                       >
                         {item.status === "concluida"
                           ? "Concluída"
@@ -986,18 +864,15 @@ export default function Page() {
           <section>
             <div className="mb-4 flex flex-col justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold">
-                  Problemas identificados
-                </h2>
+                <h2 className="text-lg font-bold">Problemas identificados</h2>
 
                 <p className="mt-1 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
-                  Apontamentos reais identificados pelas
-                  análises financeiras.
+                  Apontamentos reais identificados pelas análises financeiras.
                 </p>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="relative">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="relative min-w-0">
                   <Search
                     size={17}
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-[#859488]"
@@ -1005,9 +880,7 @@ export default function Page() {
 
                   <input
                     value={busca}
-                    onChange={(e) =>
-                      setBusca(e.target.value)
-                    }
+                    onChange={(e) => setBusca(e.target.value)}
                     placeholder="Buscar nesta página..."
                     className={`${campo} pl-10`}
                   />
@@ -1023,16 +896,11 @@ export default function Page() {
                 >
                   <option value="">Todos os tipos</option>
 
-                  {Object.entries(TIPOS).map(
-                    ([valor, nome]) => (
-                      <option
-                        key={valor}
-                        value={valor}
-                      >
-                        {nome}
-                      </option>
-                    )
-                  )}
+                  {Object.entries(TIPOS).map(([valor, nome]) => (
+                    <option key={valor} value={valor}>
+                      {nome}
+                    </option>
+                  ))}
                 </select>
 
                 <select
@@ -1045,16 +913,11 @@ export default function Page() {
                 >
                   <option value="">Todos os status</option>
 
-                  {Object.entries(STATUS).map(
-                    ([valor, nome]) => (
-                      <option
-                        key={valor}
-                        value={valor}
-                      >
-                        {nome}
-                      </option>
-                    )
-                  )}
+                  {Object.entries(STATUS).map(([valor, nome]) => (
+                    <option key={valor} value={valor}>
+                      {nome}
+                    </option>
+                  ))}
                 </select>
 
                 <select
@@ -1065,24 +928,17 @@ export default function Page() {
                   }}
                   className={campo}
                 >
-                  <option value="">
-                    Todas as gravidades
-                  </option>
+                  <option value="">Todas as gravidades</option>
 
-                  {Object.entries(GRAVIDADES).map(
-                    ([valor, nome]) => (
-                      <option
-                        key={valor}
-                        value={valor}
-                      >
-                        {nome}
-                      </option>
-                    )
-                  )}
+                  {Object.entries(GRAVIDADES).map(([valor, nome]) => (
+                    <option key={valor} value={valor}>
+                      {nome}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <span className="flex items-center gap-2 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
                   <Filter size={14} />
                   Filtros aplicados à auditoria
@@ -1099,133 +955,99 @@ export default function Page() {
 
             <div className={`${card} overflow-hidden`}>
               <div className="w-full overflow-x-auto">
-                <table className="w-full min-w-[850px] text-left text-sm">
-                  <thead className="border-b border-[#DAD7CD] bg-[#F2F2F2] text-xs uppercase text-[#6A7C70] dark:border-[#34483A] dark:bg-[#18251C] dark:text-[#A3B18A]">
+                <table className="block w-full text-left text-sm lg:table lg:min-w-[850px]">
+                  <thead className="hidden border-b border-[#DAD7CD] bg-[#F2F2F2] text-xs uppercase text-[#6A7C70] dark:border-[#34483A] dark:bg-[#18251C] dark:text-[#A3B18A] lg:table-header-group">
                     <tr>
-                      <th className="px-5 py-4">
-                        Ocorrência
-                      </th>
-                      <th className="px-5 py-4">
-                        Registro
-                      </th>
-                      <th className="px-5 py-4">
-                        Gravidade
-                      </th>
-                      <th className="px-5 py-4">
-                        Status
-                      </th>
-                      <th className="px-5 py-4">
-                        Identificado em
-                      </th>
-                      <th className="px-5 py-4 text-right">
-                        Ação
-                      </th>
+                      <th className="px-5 py-4">Ocorrência</th>
+                      <th className="px-5 py-4">Registro</th>
+                      <th className="px-5 py-4">Gravidade</th>
+                      <th className="px-5 py-4">Status</th>
+                      <th className="px-5 py-4">Identificado em</th>
+                      <th className="px-5 py-4 text-right">Ação</th>
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-[#E5E9E1] dark:divide-[#34483A]">
-                    {apontamentosFiltrados.map(
-                      (item) => (
-                        <tr
-                          key={item.id}
-                          className="transition hover:bg-[#EDF2EA] dark:hover:bg-[#273B31]"
+                  <tbody className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 lg:table-row-group lg:divide-y lg:divide-[#E5E9E1] lg:p-0 dark:lg:divide-[#34483A]">
+                    {apontamentosFiltrados.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="block min-w-0 overflow-hidden rounded-xl border border-[#DAD7CD] transition hover:bg-[#EDF2EA] dark:border-[#34483A] dark:hover:bg-[#273B31] lg:table-row lg:rounded-none lg:border-0"
+                      >
+                        <td className="block min-w-0 px-4 py-3 lg:table-cell lg:max-w-[330px] lg:px-5 lg:py-4">
+                          <p className="break-words font-semibold">{item.titulo}</p>
+
+                          <p className="mt-1 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
+                            {TIPOS[item.tipo] || item.tipo}
+                          </p>
+
+                          <p className="mt-1 line-clamp-2 text-xs text-[#859488] dark:text-[#91A696]">
+                            {item.descricao}
+                          </p>
+                        </td>
+
+                        <td data-label="Registro" className={tdMovel}>
+                          <span className="rounded-lg bg-[#EDF2EA] px-2.5 py-1 font-mono text-xs dark:bg-[#273B31]">
+                            #{item.id}
+                          </span>
+                        </td>
+
+                        <td data-label="Gravidade" className={tdMovel}>
+                          <Etiqueta className={`border ${corGravidade(item.gravidade)}`}>
+                            {GRAVIDADES[item.gravidade] || item.gravidade}
+                          </Etiqueta>
+                        </td>
+
+                        <td data-label="Status" className={tdMovel}>
+                          <Etiqueta className={corStatus(item.status)}>
+                            {STATUS[item.status] || item.status}
+                          </Etiqueta>
+                        </td>
+
+                        <td
+                          data-label="Identificado em"
+                          className={`${tdMovel} text-xs text-[#6A7C70] dark:text-[#A3B18A] lg:whitespace-nowrap`}
                         >
-                          <td className="max-w-[330px] px-5 py-4">
-                            <p className="font-semibold">
-                              {item.titulo}
-                            </p>
+                          <span>{dataFormatada(item.criado_em)}</span>
+                        </td>
 
-                            <p className="mt-1 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                              {TIPOS[item.tipo] ||
-                                item.tipo}
-                            </p>
-
-                            <p className="mt-1 line-clamp-2 text-xs text-[#859488] dark:text-[#91A696]">
-                              {item.descricao}
-                            </p>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <span className="rounded-lg bg-[#EDF2EA] px-2.5 py-1 font-mono text-xs dark:bg-[#273B31]">
-                              #{item.id}
-                            </span>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <Etiqueta
-                              className={`border ${corGravidade(
-                                item.gravidade
-                              )}`}
-                            >
-                              {GRAVIDADES[
-                                item.gravidade
-                              ] || item.gravidade}
-                            </Etiqueta>
-                          </td>
-
-                          <td className="px-5 py-4">
-                            <Etiqueta
-                              className={corStatus(
-                                item.status
-                              )}
-                            >
-                              {STATUS[item.status] ||
-                                item.status}
-                            </Etiqueta>
-                          </td>
-
-                          <td className="whitespace-nowrap px-5 py-4 text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                            {dataFormatada(
-                              item.criado_em
-                            )}
-                          </td>
-
-                          <td className="px-5 py-4 text-right">
-                            <button
-                              onClick={() =>
-                                abrirDetalhes(item)
-                              }
-                              className={botaoSecundario}
-                            >
-                              <Eye size={15} />
-                              Detalhes
-                            </button>
-                          </td>
-                        </tr>
-                      )
-                    )}
-
-                    {!carregandoDados &&
-                      apontamentosFiltrados.length ===
-                        0 && (
-                        <tr>
-                          <td
-                            colSpan={6}
-                            className="px-5 py-14 text-center"
+                        <td className="block border-t border-[#E5E9E1] px-4 py-3 dark:border-[#34483A] lg:table-cell lg:border-0 lg:px-5 lg:py-4 lg:text-right">
+                          <button
+                            onClick={() => abrirDetalhes(item)}
+                            className={`${botaoSecundario} w-full lg:w-auto`}
                           >
-                            <FileSearch
-                              size={36}
-                              className="mx-auto mb-3 text-[#A3B18A]"
-                            />
+                            <Eye size={15} />
+                            Detalhes
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
 
-                            <p className="font-semibold">
-                              Nenhum apontamento encontrado
-                            </p>
-
-                            <p className="mt-2 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
-                              Execute uma auditoria ou
-                              ajuste os filtros para
-                              consultar outros registros.
-                            </p>
-                          </td>
-                        </tr>
-                      )}
-
-                    {carregandoDados && (
-                      <tr>
+                    {!carregandoDados && apontamentosFiltrados.length === 0 && (
+                      <tr className="col-span-full block lg:table-row">
                         <td
                           colSpan={6}
-                          className="px-5 py-12 text-center"
+                          className="block px-5 py-12 text-center lg:table-cell lg:py-14"
+                        >
+                          <FileSearch
+                            size={36}
+                            className="mx-auto mb-3 text-[#A3B18A]"
+                          />
+
+                          <p className="font-semibold">Nenhum apontamento encontrado</p>
+
+                          <p className="mt-2 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
+                            Execute uma auditoria ou ajuste os filtros para consultar outros
+                            registros.
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+
+                    {carregandoDados && (
+                      <tr className="col-span-full block lg:table-row">
+                        <td
+                          colSpan={6}
+                          className="block px-5 py-12 text-center lg:table-cell"
                         >
                           <Loader2
                             size={25}
@@ -1243,27 +1065,16 @@ export default function Page() {
               </div>
 
               {/* PAGINAÇÃO */}
-              <div className="flex flex-col justify-between gap-3 border-t border-[#DAD7CD] bg-[#F2F2F2]/60 px-5 py-4 dark:border-[#34483A] dark:bg-[#18251C]/70 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 border-t border-[#DAD7CD] bg-[#F2F2F2]/60 px-4 py-4 dark:border-[#34483A] dark:bg-[#18251C]/70 sm:flex-row sm:items-center sm:px-5">
                 <p className="text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                  {numero(
-                    apontamentosFiltrados.length
-                  )}{" "}
-                  exibidos nesta página ·{" "}
-                  {numero(paginacao.total)}{" "}
-                  registros com os filtros selecionados
+                  {numero(apontamentosFiltrados.length)} exibidos nesta página ·{" "}
+                  {numero(paginacao.total)} registros com os filtros selecionados
                 </p>
 
-                <div className="flex items-center gap-2">
+                <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
                   <button
-                    onClick={() =>
-                      setPagina((atual) =>
-                        Math.max(1, atual - 1)
-                      )
-                    }
-                    disabled={
-                      pagina <= 1 ||
-                      carregandoDados
-                    }
+                    onClick={() => setPagina((atual) => Math.max(1, atual - 1))}
+                    disabled={pagina <= 1 || carregandoDados}
                     className={botaoSecundario}
                     aria-label="Página anterior"
                   >
@@ -1271,24 +1082,12 @@ export default function Page() {
                   </button>
 
                   <span className="text-xs font-medium">
-                    {pagina} de{" "}
-                    {Math.max(
-                      1,
-                      paginacao.totalPaginas
-                    )}
+                    {pagina} de {Math.max(1, paginacao.totalPaginas)}
                   </span>
 
                   <button
-                    onClick={() =>
-                      setPagina((atual) =>
-                        atual + 1
-                      )
-                    }
-                    disabled={
-                      pagina >=
-                        paginacao.totalPaginas ||
-                      carregandoDados
-                    }
+                    onClick={() => setPagina((atual) => atual + 1)}
+                    disabled={pagina >= paginacao.totalPaginas || carregandoDados}
                     className={botaoSecundario}
                     aria-label="Próxima página"
                   >
@@ -1300,25 +1099,20 @@ export default function Page() {
           </section>
 
           {/* INFORMAÇÕES */}
-          <div className={`${card} p-5`}>
+          <div className={`${card} p-4 sm:p-5`}>
             <div className="flex items-start gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDF2EA] text-[#588157] dark:bg-[#273B31]">
                 <ShieldCheck size={20} />
               </div>
 
-              <div>
-                <h3 className="font-semibold">
-                  Sobre a auditoria inteligente
-                </h3>
+              <div className="min-w-0">
+                <h3 className="font-semibold">Sobre a auditoria inteligente</h3>
 
                 <p className="mt-1 text-sm leading-relaxed text-[#6A7C70] dark:text-[#A3B18A]">
-                  A Visora utiliza inteligência artificial
-                  para sinalizar possíveis inconsistências
-                  financeiras. Os apontamentos são
-                  sugestões de investigação e precisam
-                  ser verificados antes de qualquer
-                  decisão. A análise atual considera um
-                  conjunto limitado de registros recentes.
+                  A Visora utiliza inteligência artificial para sinalizar possíveis
+                  inconsistências financeiras. Os apontamentos são sugestões de investigação e
+                  precisam ser verificados antes de qualquer decisão. A análise atual considera
+                  um conjunto limitado de registros recentes.
                 </p>
               </div>
             </div>
@@ -1328,7 +1122,7 @@ export default function Page() {
         {/* MODAL DE DETALHES */}
         {selecionado && (
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) {
                 fecharDetalhes();
@@ -1339,25 +1133,24 @@ export default function Page() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="titulo-apontamento"
-              className="flex max-h-[95dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#DAD7CD] bg-white shadow-2xl dark:border-[#34483A] dark:bg-[#1C2920]"
+              className="flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-[#DAD7CD] bg-white shadow-2xl dark:border-[#34483A] dark:bg-[#1C2920] sm:max-h-[90dvh] sm:rounded-2xl"
             >
               {/* CABEÇALHO DO MODAL */}
-              <div className="flex items-start justify-between gap-3 border-b border-[#DAD7CD] p-5 dark:border-[#34483A]">
-                <div>
+              <div className="flex items-start justify-between gap-3 border-b border-[#DAD7CD] p-4 dark:border-[#34483A] sm:p-5">
+                <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#588157]">
                     Apontamento #{selecionado.id}
                   </p>
 
                   <h2
                     id="titulo-apontamento"
-                    className="mt-2 text-xl font-bold"
+                    className="mt-2 break-words text-lg font-bold sm:text-xl"
                   >
                     {selecionado.titulo}
                   </h2>
 
                   <p className="mt-1 text-sm text-[#6A7C70] dark:text-[#A3B18A]">
-                    {TIPOS[selecionado.tipo] ||
-                      selecionado.tipo}
+                    {TIPOS[selecionado.tipo] || selecionado.tipo}
                   </p>
                 </div>
 
@@ -1365,31 +1158,20 @@ export default function Page() {
                   onClick={fecharDetalhes}
                   disabled={salvando}
                   aria-label="Fechar detalhes"
-                  className="rounded-lg p-2 hover:bg-[#EDF2EA] dark:hover:bg-[#273B31]"
+                  className="shrink-0 rounded-lg p-2 hover:bg-[#EDF2EA] dark:hover:bg-[#273B31]"
                 >
                   <X size={20} />
                 </button>
               </div>
 
               {/* CONTEÚDO */}
-              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
                 <div className="flex flex-wrap gap-2">
-                  <Etiqueta
-                    className={`border ${corGravidade(
-                      selecionado.gravidade
-                    )}`}
-                  >
-                    Gravidade:{" "}
-                    {GRAVIDADES[
-                      selecionado.gravidade
-                    ]}
+                  <Etiqueta className={`border ${corGravidade(selecionado.gravidade)}`}>
+                    Gravidade: {GRAVIDADES[selecionado.gravidade]}
                   </Etiqueta>
 
-                  <Etiqueta
-                    className={corStatus(
-                      selecionado.status
-                    )}
-                  >
+                  <Etiqueta className={corStatus(selecionado.status)}>
                     {STATUS[selecionado.status]}
                   </Etiqueta>
 
@@ -1405,30 +1187,35 @@ export default function Page() {
                     Descrição da inconsistência
                   </h3>
 
-                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">
+                  <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed">
                     {selecionado.descricao}
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-[#A3B18A] bg-[#EDF2EA] p-4 dark:border-[#455C48] dark:bg-[#273B31]">
                   <div className="flex items-center gap-2 font-semibold text-[#3A5A40] dark:text-[#A3B18A]">
-                    <Bot size={19} />
+                    <Bot size={19} className="shrink-0" />
                     Recomendação da auditoria
                   </div>
 
-                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#53665A] dark:text-[#D6E8CD]">
+                  <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-[#53665A] dark:text-[#D6E8CD]">
                     {selecionado.recomendacao ||
                       "Nenhuma recomendação específica foi registrada."}
                   </p>
                 </div>
 
-                <button type="button" onClick={perguntarAoVion} className="inline-flex items-center gap-2 rounded-xl bg-[#588157] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#3A5A40]"><Bot size={18}/> Perguntar ao Vion sobre este apontamento</button>
+                <button
+                  type="button"
+                  onClick={perguntarAoVion}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#588157] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#3A5A40] sm:w-auto"
+                >
+                  <Bot size={18} className="shrink-0" /> Perguntar ao Vion sobre este
+                  apontamento
+                </button>
 
                 <div className="grid gap-4 rounded-xl border border-[#DAD7CD] p-4 text-sm dark:border-[#34483A] sm:grid-cols-2">
                   <div>
-                    <p className="text-xs text-[#859488]">
-                      Movimentação vinculada
-                    </p>
+                    <p className="text-xs text-[#859488]">Movimentação vinculada</p>
 
                     <p className="mt-1 font-semibold">
                       {selecionado.movimentacao_id
@@ -1438,9 +1225,7 @@ export default function Page() {
                   </div>
 
                   <div>
-                    <p className="text-xs text-[#859488]">
-                      Execução da auditoria
-                    </p>
+                    <p className="text-xs text-[#859488]">Execução da auditoria</p>
 
                     <p className="mt-1 font-semibold">
                       {selecionado.execucao_id
@@ -1450,48 +1235,36 @@ export default function Page() {
                   </div>
 
                   <div>
-                    <p className="text-xs text-[#859488]">
-                      Identificado em
-                    </p>
+                    <p className="text-xs text-[#859488]">Identificado em</p>
 
                     <p className="mt-1 font-semibold">
-                      {dataFormatada(
-                        selecionado.criado_em
-                      )}
+                      {dataFormatada(selecionado.criado_em)}
                     </p>
                   </div>
 
-                  <div>
-                    <p className="text-xs text-[#859488]">
-                      Responsável pela resolução
-                    </p>
+                  <div className="min-w-0">
+                    <p className="text-xs text-[#859488]">Responsável pela resolução</p>
 
-                    <p className="mt-1 font-semibold">
-                      {selecionado.responsavel_nome ||
-                        "Não atribuído"}
+                    <p className="mt-1 break-words font-semibold">
+                      {selecionado.responsavel_nome || "Não atribuído"}
                     </p>
                   </div>
                 </div>
 
                 {/* ATUALIZAÇÃO DE STATUS */}
                 <div className="border-t border-[#DAD7CD] pt-5 dark:border-[#34483A]">
-                  <h3 className="font-bold">
-                    Gerenciar apontamento
-                  </h3>
+                  <h3 className="font-bold">Gerenciar apontamento</h3>
 
                   {finalizado ? (
                     <div className="mt-3 rounded-xl bg-[#EDF2EA] p-4 text-sm dark:bg-[#273B31]">
-                      <p className="font-semibold">
-                        Apontamento finalizado
-                      </p>
+                      <p className="font-semibold">Apontamento finalizado</p>
 
                       <p className="mt-1 text-[#6A7C70] dark:text-[#A3B18A]">
-                        Este apontamento não pode ser
-                        reaberto por esta operação.
+                        Este apontamento não pode ser reaberto por esta operação.
                       </p>
 
                       {selecionado.observacao_resolucao && (
-                        <p className="mt-3 whitespace-pre-line">
+                        <p className="mt-3 whitespace-pre-line break-words">
                           {selecionado.observacao_resolucao}
                         </p>
                       )}
@@ -1509,28 +1282,16 @@ export default function Page() {
                         <select
                           id="status-auditoria"
                           value={novoStatus}
-                          onChange={(e) =>
-                            setNovoStatus(
-                              e.target.value
-                            )
-                          }
+                          onChange={(e) => setNovoStatus(e.target.value)}
                           className={campo}
                         >
-                          <option value="pendente">
-                            Pendente
-                          </option>
+                          <option value="pendente">Pendente</option>
 
-                          <option value="em_analise">
-                            Em análise
-                          </option>
+                          <option value="em_analise">Em análise</option>
 
-                          <option value="resolvido">
-                            Resolvido
-                          </option>
+                          <option value="resolvido">Resolvido</option>
 
-                          <option value="ignorado">
-                            Ignorado
-                          </option>
+                          <option value="ignorado">Ignorado</option>
                         </select>
                       </div>
 
@@ -1540,9 +1301,7 @@ export default function Page() {
                           className="mb-2 block text-sm font-semibold"
                         >
                           Justificativa
-                          {["resolvido", "ignorado"].includes(
-                            novoStatus
-                          ) && " *"}
+                          {["resolvido", "ignorado"].includes(novoStatus) && " *"}
                         </label>
 
                         <textarea
@@ -1550,11 +1309,7 @@ export default function Page() {
                           rows={4}
                           maxLength={2000}
                           value={observacao}
-                          onChange={(e) =>
-                            setObservacao(
-                              e.target.value
-                            )
-                          }
+                          onChange={(e) => setObservacao(e.target.value)}
                           placeholder="Descreva o resultado da verificação..."
                           className={`${campo} resize-y`}
                         />
@@ -1565,8 +1320,7 @@ export default function Page() {
                       </div>
 
                       <p className="text-xs text-[#6A7C70] dark:text-[#A3B18A]">
-                        A alteração será registrada no
-                        histórico do sistema.
+                        A alteração será registrada no histórico do sistema.
                       </p>
                     </div>
                   )}
@@ -1574,11 +1328,11 @@ export default function Page() {
               </div>
 
               {/* RODAPÉ */}
-              <div className="flex flex-wrap justify-end gap-3 border-t border-[#DAD7CD] bg-[#F2F2F2] p-4 dark:border-[#34483A] dark:bg-[#18251C]">
+              <div className="flex flex-col-reverse gap-2 border-t border-[#DAD7CD] bg-[#F2F2F2] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-[#34483A] dark:bg-[#18251C] sm:flex-row sm:justify-end sm:gap-3">
                 <button
                   onClick={fecharDetalhes}
                   disabled={salvando}
-                  className={botaoSecundario}
+                  className={`${botaoSecundario} w-full sm:w-auto`}
                 >
                   Fechar
                 </button>
@@ -1586,25 +1340,16 @@ export default function Page() {
                 {!finalizado && (
                   <button
                     onClick={salvarStatus}
-                    disabled={
-                      salvando ||
-                      novoStatus ===
-                        selecionado.status
-                    }
-                    className={botao}
+                    disabled={salvando || novoStatus === selecionado.status}
+                    className={`${botao} w-full sm:w-auto`}
                   >
                     {salvando ? (
-                      <Loader2
-                        size={17}
-                        className="animate-spin"
-                      />
+                      <Loader2 size={17} className="animate-spin" />
                     ) : (
                       <CheckCircle2 size={17} />
                     )}
 
-                    {salvando
-                      ? "Salvando..."
-                      : "Salvar alterações"}
+                    {salvando ? "Salvando..." : "Salvar alterações"}
                   </button>
                 )}
               </div>
@@ -1613,7 +1358,13 @@ export default function Page() {
         )}
 
         <FooterPlataforma />
-        <AuditoriaChatWidget token={token} empresaId={empresaId} apontamento={apontamentoChat} aberto={chatAberto} setAberto={setChatAberto} />
+        <AuditoriaChatWidget
+          token={token}
+          empresaId={empresaId}
+          apontamento={apontamentoChat}
+          aberto={chatAberto}
+          setAberto={setChatAberto}
+        />
       </main>
     </>
   );
