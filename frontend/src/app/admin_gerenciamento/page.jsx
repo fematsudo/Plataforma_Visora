@@ -4,13 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { buscarPerfilAdmin } from "@/lib/api";
-import {
-  ArrowRight, Building2, Users, CreditCard, ReceiptText,
-  ScrollText, RefreshCw, Search, Pencil, Power, Trash2, X,
-  Sun, Moon, ShieldCheck, CheckCircle2, AlertCircle,
-  Save, ChevronRight, UserRound, Ban, LayoutDashboard, Settings2, LogOut, ChevronDown,
-  Mail,
-} from "lucide-react";
+import { ArrowRight, Building2, Users, CreditCard, ReceiptText, ScrollText, RefreshCw, Search, Pencil, Power, Trash2, X, Sun, Moon, ShieldCheck, CheckCircle2, AlertCircle, Save, ChevronRight, UserRound, Ban, LayoutDashboard, Settings2, LogOut, ChevronDown, Mail } from "lucide-react";
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api").replace(/\/+$/, "");
 const token = () => sessionStorage.getItem("admin-token") || localStorage.getItem("admin-token");
