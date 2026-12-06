@@ -28,12 +28,7 @@ import empresasRoutes from "./routes/empresasRoutes.js";
 const app = express();
 app.set("trust proxy", 1);
 
-const origensPermitidas = (
-  process.env.FRONTEND_URL || "http://localhost:3000"
-)
-  .split(",")
-  .map((origem) => origem.trim())
-  .filter(Boolean);
+const origensPermitidas = (process.env.FRONTEND_URL || "http://localhost:3000").split(",").map((origem) => origem.trim()).filter(Boolean);
 
 app.use(helmet());
 app.use(
