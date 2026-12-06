@@ -3,11 +3,7 @@ import db from "../config/database.js";
 import { buscarDadosEmpresa } from "../services/DadosEmpresaService.js";
 
 const MODELO_PADRAO = "gemini-3.8-flash";
-
-const MODELOS_PADRAO_CANDIDATOS = [
-  "gemini-3.8-flash",
-  "gemini-3.7-flash",
-];
+const MODELOS_PADRAO_CANDIDATOS = ["gemini-3.8-flash", "gemini-3.7-flash"];
 
 const TIMEOUT_GEMINI_MS = 40000;
 
@@ -143,7 +139,6 @@ async function gerarComFallback(ai, params) {
           `[VION] Erro Gemini | modelo=${modelo} tentativa=${tentativa}/2 | status=${obterStatus(erro)} | timeout=${Boolean(erro?.ehTimeout)} | msg=${String(erro?.message || "").slice(0, 500)}`
         );
 
-        // Chave inválida: trocar de modelo não resolve.
         if (ehErroDeChave(erro) && !ehModeloNaoEncontrado(erro)) {
           throw erroHTTP(
             "A chave do Gemini é inválida ou está sem permissão. Verifique GEMINI_API_KEY no servidor.",
@@ -151,12 +146,10 @@ async function gerarComFallback(ai, params) {
           );
         }
 
-        // Cota, modelo inexistente ou timeout: não repete, vai para o próximo modelo.
         if (ehCota(erro) || ehModeloNaoEncontrado(erro) || erro?.ehTimeout) {
           break;
         }
 
-        // Sobrecarga temporária: uma segunda tentativa no mesmo modelo.
         if (ehTransitorio(erro)) {
           if (tentativa < 2) {
             await esperar(1000 + Math.floor(Math.random() * 500));
@@ -164,8 +157,6 @@ async function gerarComFallback(ai, params) {
           }
           break;
         }
-
-        // Erro inesperado (ex.: 400 por parâmetro inválido).
         throw erro;
       }
     }
@@ -407,7 +398,6 @@ export async function enviarMensagem(req, res) {
 
     const ai = obterClienteGemini();
 
-    // Gemini 3.x: sem temperature; thinking controlado por thinkingLevel.
     const resultado = await gerarComFallback(ai, {
       contents,
       config: {
@@ -428,8 +418,6 @@ export async function enviarMensagem(req, res) {
       });
     }
 
-    // Só grava depois que a IA respondeu, para não deixar mensagens
-    // soltas ou conversas vazias quando a IA falha.
     if (!sessaoId) {
       const titulo = textoMensagem.slice(0, 50);
 
