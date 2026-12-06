@@ -56,7 +56,6 @@ A plataforma é estruturada em três grandes ambientes:
 
 Projeto Integrador desenvolvido no curso Técnico em Desenvolvimento de Sistemas — **SENAI "Armando de Arruda Pereira"** (2026):
 
-INTEGRANTES: 
 * **Fernanda Matsudo** — [GitHub](https://github.com/fematsudo) | [LinkedIn](https://linkedin.com/in/fematsudo)
 * **Leonardo Pereira de Aguiar**
 * **Luiza Sayuri de Medeiros Kuriki**
