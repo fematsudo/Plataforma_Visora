@@ -1,6 +1,7 @@
 
 import { consultarEmpresaContabil, atualizarEmpresaContabil, buscarIndicadoresContabeis, listarCategoriasContabeis, criarCategoriaContabil, listarMovimentacoesContabeis, buscarMovimentacaoContabilPorId, criarMovimentacaoContabil, atualizarMovimentacaoContabil, excluirMovimentacaoContabil, listarPessoasContabeis, buscarPessoaContabilPorId, criarPessoaContabil, atualizarPessoaContabil, excluirPessoaContabil } from "../services/informacoesContabeisService.js";
 
+
 export async function consultarEmpresaContabilController(req, res, next) {
   try {
     const resultado = await consultarEmpresaContabil(req.usuario.id, req.empresaId);
