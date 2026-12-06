@@ -3,7 +3,7 @@
 > **Transformando dados contábeis, bancários e comerciais em análise, auditoria, previsão e simulação de cenários para tomada de decisão.**
 
 🔗 **Acesse a plataforma online:** plataformavisora.com.br  
-📄 **Documentação completa do projeto:** [Ver documentação em `/docs`](./docs/DOCUMENTACAO_PROJETO.pdf)
+📄 **Documentação completa do projeto:** [Ver documentação em `/docs`](./docs/DOCUMENTACAO_VISORA.pdf)
 
 ---
 
