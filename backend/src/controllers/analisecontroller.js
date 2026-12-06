@@ -95,8 +95,7 @@ export async function analisarEmpresa(req, res) {
       config: {
         responseMimeType: "application/json",
         temperature: 0.3,
-        systemInstruction:
-          "Você é um analista financeiro. Seja objetivo e deixe claro que são projeções, não garantias.",
+        systemInstruction: "Você é um analista financeiro. Seja objetivo e deixe claro que são projeções, não garantias.",
       },
     });
 
