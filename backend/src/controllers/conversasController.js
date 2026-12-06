@@ -1,14 +1,4 @@
-import {
-  criarConversa,
-  listarConversas,
-  buscarConversaPorId,
-  listarMensagens,
-  listarConversasPorUsuario,
-  criarMensagemCliente,
-  responderConversa,
-  atualizarStatus,
-  sincronizarRespostasEmail,
-} from "../services/conversasService.js";
+import { criarConversa, listarConversas, buscarConversaPorId, listarMensagens, listarConversasPorUsuario, criarMensagemCliente, responderConversa, atualizarStatus, sincronizarRespostasEmail } from "../services/conversasService.js";
 
 export async function criarConversaController(req, res) {
   try {
@@ -20,15 +10,7 @@ export async function criarConversaController(req, res) {
       });
     }
 
-    const resultado = await criarConversa({
-      usuarioId: req.usuario?.id || null,
-      nome,
-      sobrenome,
-      email,
-      empresa,
-      assunto,
-      mensagem,
-    });
+    const resultado = await criarConversa({ usuarioId: req.usuario?.id || null, nome, sobrenome, email, empresa, assunto, mensagem });
 
     return res.status(201).json(resultado);
   } catch (erro) {
@@ -43,9 +25,11 @@ export async function criarConversaController(req, res) {
 export async function listarConversasController(req, res) {
   try {
     const conversas = await listarConversas();
+    
     return res.status(200).json(conversas);
   } catch (erro) {
     console.error("Erro ao listar conversas:", erro);
+    
     return res.status(500).json({
       mensagem: "Não foi possível listar as conversas.",
     });
