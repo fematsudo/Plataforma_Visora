@@ -1,13 +1,4 @@
-import {
-  listarEquipe,
-  listarMembrosEquipe,
-  convidarColaborador,
-  consultarConvite,
-  ativarConvite,
-  cancelarConvite,
-  removerColaborador,
-  alterarStatusColaborador,
-} from "../services/equipeService.js";
+import { listarEquipe, listarMembrosEquipe, convidarColaborador, consultarConvite, ativarConvite, cancelarConvite, removerColaborador, alterarStatusColaborador } from "../services/equipeService.js";
 
 export async function listarEquipeController(req, res, next) {
   try {
