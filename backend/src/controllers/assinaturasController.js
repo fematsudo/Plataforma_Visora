@@ -1,5 +1,4 @@
 import { AppError } from "../utils/AppError.js";
-
 import { consultarAssinatura, listarPlanosDisponiveis, alterarPreferenciaPagamento, solicitarTrocaPlano, confirmarTrocaPlano } from "../services/assinaturasService.js";
 
 export async function consultarAssinaturaController(req, res, next) {
