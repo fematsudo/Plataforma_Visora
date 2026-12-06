@@ -1,6 +1,5 @@
 import { consultarLimiteEmpresas, cadastrarEmpresaAdicional } from "../services/empresasService.js";
 
-
 export async function consultarLimiteEmpresasController(req, res, next) {
   try {
     const resultado = await consultarLimiteEmpresas(req.usuario.id);
