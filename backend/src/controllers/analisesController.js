@@ -1,6 +1,4 @@
-
 import { AppError } from "../utils/AppError.js";
-
 import {buscarAnalisesFinanceiras,} from "../services/analisesService.js";
 
 function obterContexto(req) {
