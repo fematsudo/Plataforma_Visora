@@ -6,34 +6,18 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const MODELOS = [
-  ...new Set([
-    process.env.GEMINI_MODEL || "gemini-2.5-flash",
-    process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash-lite",
-  ]),
-];
+const MODELOS = [...new Set([ process.env.GEMINI_MODEL || "gemini-2.5-flash", process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash-lite" ]),];
 
 function ehErroTransitorio(erro) {
   const status = Number(erro?.status ?? erro?.code);
   const texto = String(erro?.message || "");
-  return (
-    status === 503 ||
-    status === 429 ||
-    texto.includes("503") ||
-    texto.includes("429") ||
-    texto.includes("UNAVAILABLE") ||
-    texto.includes("high demand")
-  );
+  return (status === 503 || status === 429 || texto.includes("503") || texto.includes("429") || texto.includes("UNAVAILABLE") || texto.includes("high demand"));
 }
 
 function ehModeloIndisponivel(erro) {
   const status = Number(erro?.status ?? erro?.code);
   const texto = String(erro?.message || "");
-  return (
-    status === 404 ||
-    texto.includes("NOT_FOUND") ||
-    texto.includes("no longer available")
-  );
+  return (status === 404 || texto.includes("NOT_FOUND") || texto.includes("no longer available"));
 }
 
 async function gerarComRetry(params, tentativas = 3) {
@@ -66,10 +50,7 @@ export async function analisarEmpresa(req, res) {
   }
 
   try {
-    const [vinculo] = await db.execute(
-      `SELECT empresa_id FROM usuario_empresa WHERE usuario_id = ? LIMIT 1`,
-      [usuario_id]
-    );
+    const [vinculo] = await db.execute(`SELECT empresa_id FROM usuario_empresa WHERE usuario_id = ? LIMIT 1`, [usuario_id]);
 
     if (!vinculo.length) {
       return res.status(404).json({
@@ -127,10 +108,7 @@ export async function analisarEmpresa(req, res) {
 
     const analise = JSON.parse(response.text);
 
-    await db.execute(
-      `INSERT INTO previsoes_cenarios (empresa_id, nome, tipo_cenario, horizonte_meses, parametros, resultado) VALUES (?, 'Análise geral da empresa', 'esperado', 12, ?, ?)`,
-      [empresa_id, JSON.stringify(dados), JSON.stringify(analise)]
-    );
+    await db.execute(`INSERT INTO previsoes_cenarios (empresa_id, nome, tipo_cenario, horizonte_meses, parametros, resultado) VALUES (?, 'Análise geral da empresa', 'esperado', 12, ?, ?)`, [empresa_id, JSON.stringify(dados), JSON.stringify(analise)]);
 
     return res.json({ dados, analise });
   } catch (erro) {
